@@ -17,9 +17,10 @@ index.html.gz
 # Build-Output
 build_output.txt
 
-# KiCad Auto-Backups und Cache
-hardware/iRadio/iRadio-backups/
-hardware/iRadio/fp-info-cache
+# KiCad Auto-Backups, Cache und Lock-Dateien
+hardware/iRadio-backups/
+hardware/fp-info-cache
+hardware/~*.lck
 
 # 3D-Modelle (große Binärdateien, nicht im Repo)
 hardware/3d/

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="hardware/doc/icon_option_a.svg" alt="iRadio Icon" width="180"/>
+  <img src="doc/icon.svg" alt="iRadio Icon" width="180"/>
 </p>
 
 # iRadio – ESP32-S3 Internet Radio
@@ -9,11 +9,17 @@
 ![Framework](https://img.shields.io/badge/Framework-Arduino%20%7C%20PlatformIO-orange.png)
 ![License](https://img.shields.io/badge/License-MIT-yellow.png)
 
-Internet-Radio auf Basis eines ESP32-S3-DevKitC-1 mit MAX98357A I²S-Verstärker, WS2812-LED und Web-Oberfläche.
+Internet-Radio auf Basis eines ESP32-S3-DevKitC-1 mit I²S-Verstärker, WS2812-LED und moderner Web-Oberfläche.
+
+> **Hinweis:** Die eigene Platine ist bereits für den **TAS5805MPWPR** (Class-D Stereo, 10–20 W / 4–8 Ω, I²C-Steuerung) vorbereitet.
+> Das Projekt wird so erweitert, dass **beide I²S-Treiber** unterstützt werden – der einfache **MAX98357A** (Mono, kein I²C) für DevKit-Aufbauten
+> sowie der **TAS5805M** (Stereo, I²C-Konfiguration) für die dedizierte Platine.
 
 ---
 
 ## Hardware
+
+### Aktuell unterstützt
 
 | Bauteil | Details |
 |---|---|
@@ -22,7 +28,18 @@ Internet-Radio auf Basis eines ESP32-S3-DevKitC-1 mit MAX98357A I²S-Verstärker
 | Lautsprecher | 3 W / 4 Ω |
 | LED | WS2812 onboard (GPIO 48) |
 | Display | 1,5" RGB OLED SSD1351, 128×128 px, SPI |
-| Stromversorgung | 5 V / min. 1 A (USB-Netzteil empfohlen, kein PC-USB-Port) |
+| Stromversorgung | 5 V / min. 1 A (USB-Netzteil empfohlen) |
+
+### Geplant – dedizierte iRadio-Platine
+
+| Bauteil | Details |
+|---|---|
+| Verstärker | **TAS5805MPWPR** – Class-D, Stereo, 10–20 W / 4–8 Ω, I²C-Steuerung |
+| Stromversorgung | 12 V / 2 A (Barrel-Jack) |
+| Lautsprecher | 2× Stereo-Klemmen (LS+/LS−) |
+| Sonstiges | Display (SPI + I²C), WS2812-Anschluss, Potentiometer-Anschluss |
+
+> Die Platinen-Dateien (KiCad, Gerber, STEP) liegen unter `hardware/`.
 
 **Pinbelegung MAX98357A:**
 
@@ -65,15 +82,15 @@ Die iRadio-Platine vereint ESP32-S3-DevKitC-1, TAS5805M Class-D-Stereoverstärke
 
 **Draufsicht (KiCad 3D-Render):**
 
-![PCB Draufsicht](hardware/iRadio/TOP.png)
+![PCB Draufsicht](hardware/TOP.png)
 
 **3D-Ansicht Vorderseite:**
 
-![PCB 3D Vorderseite](hardware/iRadio/pict_1.png)
+![PCB 3D Vorderseite](hardware/pict_1.png)
 
 **3D-Ansicht Rückseite:**
 
-![PCB 3D Rückseite](hardware/iRadio/pict_2.png)
+![PCB 3D Rückseite](hardware/pict_2.png)
 | `USB` (native ESP32-S3) | Firmware-Upload + Serieller Monitor (COM7 o.ä.) |
 
 > Der tatsächliche COM-Port kann abweichen. In der Geräteverwaltung unter *Anschlüsse (COM & LPT)* nachsehen.

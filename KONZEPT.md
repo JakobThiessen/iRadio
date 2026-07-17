@@ -102,15 +102,15 @@ Die iRadio-Platine vereint alle Komponenten auf einer kompakten Leiterplatte:
 
 **Draufsicht (KiCad 3D-Render):**
 
-![PCB Draufsicht](hardware/iRadio/TOP.png)
+![PCB Draufsicht](hardware/TOP.png)
 
 **3D-Perspektive – Vorderseite:**
 
-![PCB 3D Vorderseite](hardware/iRadio/pict_1.png)
+![PCB 3D Vorderseite](hardware/pict_1.png)
 
 **3D-Perspektive – Rückseite:**
 
-![PCB 3D Rückseite](hardware/iRadio/pict_2.png)
+![PCB 3D Rückseite](hardware/pict_2.png)
 
 ---
 
