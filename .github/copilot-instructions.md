@@ -1,6 +1,6 @@
-# iRadio – Copilot Agent Instructions
+# iRadio – Copilot Instructions
 
-Diese Datei steuert das Verhalten von GitHub Copilot im iRadio-Projekt.
+Diese Datei wird bei jeder Copilot-Interaktion im iRadio-Workspace automatisch geladen und steuert das Verhalten von GitHub Copilot.
 
 ---
 
@@ -20,7 +20,8 @@ Diese Datei steuert das Verhalten von GitHub Copilot im iRadio-Projekt.
 
 ```
 iRadio/
-├── .agent.md               ← Diese Datei
+├── .github/
+│   └── copilot-instructions.md ← Diese Datei (immer aktiv)
 ├── platformio.ini          ← Build-Konfiguration, Bibliotheken
 ├── README.md               ← Kurzreferenz, Pinbelegung, Workflows
 ├── KONZEPT.md              ← Vollständige Architektur-Dokumentation
@@ -66,8 +67,7 @@ Sie wird bei Boot auf dem Serial-Monitor ausgegeben und kann über die REST-API 
 
 1. `FW_VERSION` in `src/config.h` erhöhen
 2. `README.md` – Badge (`img.shields.io`) + Changelog-Eintrag (Abschnitt **Changelog**) aktualisieren
-3. Fußzeile von `KONZEPT.md` anpassen (`Konzept vX.Y`)
-4. Git-Tag setzen: `git tag v1.x.x`
+3. Git-Tag setzen: `git tag v1.x.x`
 
 > **Changelog nur in `README.md`** – nicht in `KONZEPT.md`.
 
@@ -201,7 +201,7 @@ WebSocket: `ws://iradio.local/ws` – sendet JSON bei Statusänderungen.
 | Feature | Priorität | Status |
 |---|---|---|
 | Tasten-Navigation (BTN_PIN GPIO 0) | gering | offen |
-| OTA-Update über Web-Interface | mittel | teilweise (`esp32s3_ota`-Env) |
+| OTA-Update über Web-Interface | mittel | erledigt |
 | Sleep-Timer | gering | offen |
 | Basis-Equalizer (Audio-Library) | mittel | offen |
 | MQTT-Integration | mittel | offen |
