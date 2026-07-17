@@ -20,3 +20,6 @@ build_output.txt
 # KiCad Auto-Backups und Cache
 hardware/iRadio/iRadio-backups/
 hardware/iRadio/fp-info-cache
+
+# 3D-Modelle (große Binärdateien, nicht im Repo)
+hardware/3d/
