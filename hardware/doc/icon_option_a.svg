@@ -1,0 +1,72 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%"   stop-color="#1a1a2e"/>
+      <stop offset="100%" stop-color="#22223a"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%"   stop-color="#2a2a44"/>
+      <stop offset="100%" stop-color="#1e1e36"/>
+    </linearGradient>
+    <clipPath id="icon-bounds">
+      <rect x="0" y="0" width="100" height="100" rx="16"/>
+    </clipPath>
+    <clipPath id="grille">
+      <rect x="17" y="40" width="36" height="36" rx="5"/>
+    </clipPath>
+  </defs>
+
+  <!-- Ebene 1: Hintergrund (Rechteck, abgerundete Ecken) -->
+  <rect x="0" y="0" width="100" height="100" rx="16" fill="url(#bg)"/>
+
+  <!-- Ebene 2: 2px weisser Rand (2px innen vom Rand) -->
+  <rect x="3" y="3" width="94" height="94" rx="13"
+        fill="none" stroke="#ffffff" stroke-width="2"/>
+
+  <!-- Ebene 3: Radio-Inhalt -->
+  <g clip-path="url(#icon-bounds)">
+
+    <!-- Antenne -->
+    <line x1="68" y1="38" x2="82" y2="14"
+          stroke="#7c6af7" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="82" cy="13" r="2.8" fill="#7c6af7"/>
+
+    <!-- Radio-Gehäuse -->
+    <rect x="14" y="38" width="72" height="44" rx="8" fill="#0d0d1a" opacity="0.5"/>
+    <rect x="13" y="36" width="74" height="44" rx="8" fill="url(#body)"/>
+    <rect x="13" y="36" width="74" height="44" rx="8"
+          fill="none" stroke="#3a3a5c" stroke-width="1"/>
+
+    <!-- Lautsprecher -->
+    <rect x="17" y="40" width="36" height="36" rx="5" fill="#16162a"/>
+    <g clip-path="url(#grille)" stroke="#2e2e50" stroke-width="1.8" opacity="0.75">
+      <line x1="17" y1="47" x2="53" y2="47"/>
+      <line x1="17" y1="52" x2="53" y2="52"/>
+      <line x1="17" y1="57" x2="53" y2="57"/>
+      <line x1="17" y1="62" x2="53" y2="62"/>
+      <line x1="17" y1="67" x2="53" y2="67"/>
+      <line x1="17" y1="72" x2="53" y2="72"/>
+    </g>
+
+    <!-- Tuner-Skala -->
+    <rect x="56" y="40" width="28" height="10" rx="3" fill="#16162a"/>
+    <line x1="59" y1="45" x2="81" y2="45" stroke="#2e2e50" stroke-width="1.2"/>
+    <line x1="65" y1="42" x2="65" y2="48" stroke="#56cfb2" stroke-width="1.8"/>
+    <line x1="70" y1="42" x2="70" y2="48" stroke="#7878a0" stroke-width="1" opacity="0.6"/>
+    <line x1="75" y1="42" x2="75" y2="48" stroke="#7878a0" stroke-width="1" opacity="0.4"/>
+
+    <!-- Hauptregler -->
+    <circle cx="67" cy="62" r="12" fill="#0d0d1a" opacity="0.4"/>
+    <circle cx="67" cy="62" r="11" fill="#2a2a44"/>
+    <circle cx="67" cy="62" r="8"  fill="#1e1e36"/>
+    <circle cx="67" cy="62" r="3"  fill="#7c6af7"/>
+    <line x1="67" y1="54" x2="67" y2="57"
+          stroke="#e8e8f0" stroke-width="2.2" stroke-linecap="round"/>
+
+    <!-- Kleiner Knopf -->
+    <circle cx="82" cy="60" r="5"   fill="#22223a"/>
+    <circle cx="82" cy="60" r="3"   fill="#16162a"/>
+    <circle cx="82" cy="60" r="1.3" fill="#56cfb2"/>
+
+  </g>
+</svg>

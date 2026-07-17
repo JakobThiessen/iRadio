@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iRadio</title>
+<style>
+  :root {
+    --bg:       #0f0f13;
+    --bg2:      #1a1a24;
+    --bg3:      #22223a;
+    --accent:   #7c6af7;
+    --accent2:  #56cfb2;
+    --danger:   #f76a6a;
+    --text:     #e8e8f0;
+    --muted:    #7878a0;
+    --radius:   14px;
+    --shadow:   0 4px 32px rgba(0,0,0,.45);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 16px;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding: 12px 18px;
+    background: var(--bg2);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  header h1 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  #status-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--muted);
+    display: inline-block;
+    margin-right: 6px;
+    transition: background .4s;
+  }
+  #status-dot.connected { background: #4cdd9a; box-shadow: 0 0 8px #4cdd9a88; }
+  #status-dot.ap        { background: #4a9eff; box-shadow: 0 0 8px #4a9eff88; }
+  #status-dot.error     { background: var(--danger); }
+  #wifi-label { font-size: .78rem; color: var(--muted); }
+
+  /* ── Player Card ── */
+  .card {
+    background: var(--bg2);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  /* Visualizer bars animation */
+  .eq-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 28px;
+    margin-bottom: 14px;
+    opacity: 0;
+    transition: opacity .4s;
+  }
+  .eq-bars.active { opacity: 1; }
+  .eq-bars span {
+    width: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to top, var(--accent), var(--accent2));
+    animation: eq 1s ease-in-out infinite alternate;
+  }
+  .eq-bars span:nth-child(1) { animation-duration: .6s; height: 40%; }
+  .eq-bars span:nth-child(2) { animation-duration: .9s; height: 80%; }
+  .eq-bars span:nth-child(3) { animation-duration: .7s; height: 60%; }
+  .eq-bars span:nth-child(4) { animation-duration: 1.1s; height: 90%; }
+  .eq-bars span:nth-child(5) { animation-duration: .5s; height: 50%; }
+  .eq-bars span:nth-child(6) { animation-duration: .8s; height: 70%; }
+  @keyframes eq {
+    from { transform: scaleY(.3); }
+    to   { transform: scaleY(1); }
+  }
+
+  #now-station {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #now-meta {
+    font-size: .83rem;
+    color: var(--muted);
+    margin-bottom: 18px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-height: 1.2em;
+  }
+
+  /* Volume */
+  .vol-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .vol-row svg { flex-shrink: 0; color: var(--muted); }
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--bg3);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent)66;
+    transition: box-shadow .2s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover {
+    box-shadow: 0 0 14px var(--accent)aa;
+  }
+  #vol-pct { font-size: .8rem; color: var(--muted); width: 36px; text-align: right; }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 20px;
+    font-size: .85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .1s, box-shadow .2s;
+    letter-spacing: .03em;
+  }
+  .btn:active { transform: scale(.95); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #9d7cf7);
+    color: #fff;
+    box-shadow: 0 3px 14px rgba(124,106,247,.4);
+  }
+  .btn-primary:hover { box-shadow: 0 3px 20px rgba(124,106,247,.6); }
+  .btn-ghost {
+    background: var(--bg3);
+    color: var(--text);
+  }
+  .btn-ghost:hover { background: #2a2a42; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  #btn-playstop { min-width: 90px; }
+
+  /* ── Station List ── */
+  .station-list { display: flex; flex-direction: column; gap: 8px; }
+  .station-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg3);
+    border-radius: 10px;
+    padding: 10px 12px;
+    transition: background .2s;
+    border: 2px solid transparent;
+  }
+  .station-item.active {
+    border-color: var(--accent);
+    background: rgba(124,106,247,.1);
+  }
+  .station-info { flex: 1; min-width: 0; }
+  .station-name {
+    font-size: .9rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .station-genre { font-size: .72rem; color: var(--muted); }
+  .btn-play-sm {
+    border: none;
+    border-radius: 8px;
+    width: 34px; height: 34px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 1rem;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform .1s, background .2s;
+  }
+  .btn-play-sm:hover { background: #9d7cf7; }
+  .btn-play-sm:active { transform: scale(.92); }
+  .btn-del-sm {
+    border: none;
+    border-radius: 8px;
+    width: 30px; height: 30px;
+    background: transparent;
+    color: var(--muted);
+    font-size: .9rem;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: color .2s;
+  }
+  .btn-del-sm:hover { color: var(--danger); }
+  .btn-edit-sm {
+    border: none;
+    border-radius: 8px;
+    width: 30px; height: 30px;
+    background: transparent;
+    color: var(--muted);
+    font-size: .9rem;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: color .2s;
+  }
+  .btn-edit-sm:hover { color: var(--accent2); }
+
+  /* ── Edit Modal ── */
+  #edit-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  #edit-modal.open { display: flex; }
+  .modal-box {
+    background: var(--bg2);
+    border-radius: var(--radius);
+    padding: 22px 20px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: var(--shadow);
+  }
+  .modal-title {
+    font-size: .95rem;
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+  .modal-box input {
+    display: block;
+    width: 100%;
+    background: var(--bg3);
+    border: 1.5px solid transparent;
+    border-radius: 8px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-size: .85rem;
+    outline: none;
+    margin-bottom: 10px;
+    transition: border-color .2s;
+  }
+  .modal-box input:focus { border-color: var(--accent); }
+  .modal-actions { display: flex; gap: 10px; margin-top: 6px; }
+
+  /* ── Add Station Form ── */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .form-grid input, .form-grid select, .form-full input {
+    background: var(--bg3);
+    border: 1.5px solid transparent;
+    border-radius: 8px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-size: .85rem;
+    outline: none;
+    width: 100%;
+    transition: border-color .2s;
+  }
+  .form-grid input:focus, .form-full input:focus { border-color: var(--accent); }
+  .form-full { margin-bottom: 10px; }
+  ::placeholder { color: var(--muted); }
+
+  /* ── WiFi Settings ── */
+  .settings-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .settings-grid input {
+    background: var(--bg3);
+    border: 1.5px solid transparent;
+    border-radius: 8px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-size: .85rem;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .settings-grid input:focus { border-color: var(--accent); }
+  .settings-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--bg3);
+    color: var(--text);
+    padding: 10px 22px;
+    border-radius: 24px;
+    font-size: .85rem;
+    box-shadow: var(--shadow);
+    transition: transform .3s ease;
+    pointer-events: none;
+    z-index: 999;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── IP badge ── */
+  #ip-badge {
+    font-size: .72rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* ── Stream-Qualität ── */
+  #stream-quality {
+    font-size: .72rem;
+    color: var(--muted);
+    margin-top: 2px;
+    min-height: 1em;
+  }
+  .qdot {
+    display: inline-block;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    margin-right: 3px;
+    vertical-align: middle;
+  }
+  .qdot-green  { background: #4cdd9a; box-shadow: 0 0 5px #4cdd9a88; }
+  .qdot-yellow { background: #ffd700; box-shadow: 0 0 5px #ffd70088; }
+  .qdot-red    { background: #f76a6a; box-shadow: 0 0 5px #f76a6a88; }
+
+  /* ── OTA Update ── */
+  #ota-progress-wrap {
+    display: none;
+    margin-top: 12px;
+  }
+  #ota-progress-bar-bg {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--bg3);
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+  #ota-progress-bar {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(to right, var(--accent), var(--accent2));
+    width: 0%;
+    transition: width .2s;
+  }
+  #ota-status { font-size: .78rem; color: var(--muted); }
+  #ota-file, #ota-fs-file {
+    width: 100%;
+    background: var(--bg3);
+    border: 1.5px solid transparent;
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: var(--text);
+    font-size: .85rem;
+    outline: none;
+    cursor: pointer;
+    transition: border-color .2s;
+  }
+  #ota-file:focus, #ota-fs-file:focus { border-color: var(--accent); }
+  #ota-file::file-selector-button, #ota-fs-file::file-selector-button {
+    background: var(--bg);
+    color: var(--muted);
+    border: none;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: .8rem;
+    cursor: pointer;
+    margin-right: 8px;
+  }
+
+  @media (max-width: 480px) {
+    .form-grid, .settings-grid { grid-template-columns: 1fr; }
+    .controls { flex-wrap: wrap; }
+  }
+  @media (max-width: 397px) {
+    .btn-label { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📻 iRadio</h1>
+  <div style="text-align:right">
+    <div><span id="status-dot"></span><span id="wifi-label">Verbinde…</span></div>
+    <div id="ip-badge"></div>
+    <div id="stream-quality"></div>
+  </div>
+</header>
+
+<!-- Player -->
+<div class="card">
+  <div class="card-title">Now Playing</div>
+  <div class="eq-bars" id="eq-bars">
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
+  <div id="now-station">—</div>
+  <div id="now-meta"></div>
+
+  <div class="vol-row">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
+    </svg>
+    <input type="range" id="vol-slider" min="0" max="21" value="10">
+    <span id="vol-pct">—</span>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-ghost" id="btn-prev" onclick="api('/api/prev')">&#9664;<span class="btn-label"> Vorher</span></button>
+    <button class="btn btn-primary" id="btn-playstop" onclick="togglePlay()">&#9654; Play</button>
+    <button class="btn btn-ghost" id="btn-next" onclick="api('/api/next')"><span class="btn-label">Nächste </span>&#9654;</button>
+  </div>
+</div>
+
+<!-- Station List -->
+<div class="card">
+  <div class="card-title">Sender</div>
+  <div class="station-list" id="station-list">
+    <div style="color:var(--muted);font-size:.85rem">Lade Sender…</div>
+  </div>
+
+  <!-- Add Station -->
+  <details style="margin-top:16px">
+    <summary style="cursor:pointer;color:var(--accent);font-size:.85rem;font-weight:600;list-style:none;padding:4px 0">
+      + Sender hinzufügen
+    </summary>
+    <div style="margin-top:12px">
+      <div class="form-grid">
+        <input id="add-name"  type="text"  placeholder="Name">
+        <input id="add-genre" type="text"  placeholder="Genre (optional)">
+      </div>
+      <div class="form-full">
+        <input id="add-url" type="url" placeholder="Stream-URL (http/https)">
+      </div>
+      <button class="btn btn-primary" onclick="addStation()" style="width:100%">Hinzufügen</button>
+    </div>
+  </details>
+</div>
+
+<!-- WiFi Settings -->
+<div class="card">
+  <div class="card-title">⚙ WLAN-Einstellungen</div>
+  <div class="settings-grid">
+    <input id="wifi-ssid" type="text"     placeholder="WLAN-Name (SSID)">
+    <input id="wifi-pass" type="password" placeholder="Passwort">
+  </div>
+  <div class="settings-row">
+    <button class="btn btn-primary" onclick="saveWifi()" style="flex:1">Verbinden</button>
+    <button class="btn btn-danger"  onclick="resetWifi()">AP-Reset</button>
+  </div>
+</div>
+
+<!-- OTA Update -->
+<div class="card">
+  <div class="card-title">&#x2B06; Firmware-Update (OTA)</div>
+  <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px">
+    <div>
+      <div style="font-size:.75rem;color:var(--muted);margin-bottom:4px">Firmware (.bin)</div>
+      <input type="file" id="ota-file" accept=".bin">
+    </div>
+    <div>
+      <div style="font-size:.75rem;color:var(--muted);margin-bottom:4px">Web-Interface / LittleFS (.bin) <span style="color:#555">– optional</span></div>
+      <input type="file" id="ota-fs-file" accept=".bin">
+    </div>
+  </div>
+  <button class="btn btn-primary" id="ota-btn" onclick="otaUpload()" style="width:100%">Update starten</button>
+  <div id="ota-progress-wrap">
+    <div id="ota-progress-bar-bg"><div id="ota-progress-bar"></div></div>
+    <div id="ota-status">Lade hoch&hellip; bitte nicht trennen.</div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="edit-modal">
+  <div class="modal-box">
+    <div class="modal-title">&#9998; Sender bearbeiten</div>
+    <input type="hidden" id="edit-id">
+    <input type="text"   id="edit-name"  placeholder="Name">
+    <input type="url"    id="edit-url"   placeholder="Stream-URL">
+    <input type="text"   id="edit-genre" placeholder="Genre (optional)">
+    <div class="modal-actions">
+      <button class="btn btn-ghost"   style="flex:1" onclick="closeEdit()">Abbrechen</button>
+      <button class="btn btn-primary" style="flex:1" onclick="saveEdit()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  // ── WebSocket ───────────────────────────────────────────────
+  let ws, playing = false, currentId = null;
+  let _prevApMode = false, _prevConnected = false;
+
+  function connectWS() {
+    ws = new WebSocket('ws://' + location.host + '/ws');
+    ws.onopen  = () => console.log('[WS] Verbunden');
+    ws.onclose = () => { setTimeout(connectWS, 3000); };
+    ws.onmessage = e => {
+      try { handleMessage(JSON.parse(e.data)); }
+      catch(err) { console.warn('[WS] Parse-Fehler', err); }
+    };
+  }
+
+  function handleMessage(d) {
+    if (d.type === 'status') applyStatus(d);
+    if (d.type === 'meta')   applyMeta(d);
+  }
+
+  function applyStatus(d) {
+    playing   = d.playing;
+    currentId = d.currentId ?? null;
+
+    // IP-Toast wenn gerade aus AP-Modus verbunden wurde
+    if (_prevApMode && !_prevConnected && d.wifiConnected && d.ip) {
+      toast('✓ Verbunden! IP: ' + d.ip, false);
+    }
+    _prevApMode    = !!d.apMode;
+    _prevConnected = !!d.wifiConnected;
+
+    // Header
+    const dot   = document.getElementById('status-dot');
+    const label = document.getElementById('wifi-label');
+    const badge = document.getElementById('ip-badge');
+    dot.className = d.wifiConnected ? 'connected' : (d.apMode ? 'ap' : 'error');
+    label.textContent = d.wifiConnected ? (d.ssid || 'Verbunden') : (d.apMode ? 'AP-Modus' : 'Getrennt');
+    badge.textContent = d.ip ? 'IP: ' + d.ip : '';
+
+    // Player
+    document.getElementById('now-station').textContent = d.station || '—';
+    if (!d.title) document.getElementById('now-meta').textContent = '';
+    document.getElementById('eq-bars').classList.toggle('active', d.playing);
+
+    // Volume
+    const slider = document.getElementById('vol-slider');
+    if (!slider.matches(':active')) {
+      slider.value = d.volume ?? 10;
+    }
+    document.getElementById('vol-pct').textContent = (d.volPct ?? 0) + '%';
+    updateVolSliderBg(slider);
+
+    // Play/Stop button
+    document.getElementById('btn-playstop').textContent = d.playing ? '■ Stop' : '▶ Play';
+    // Stream-Qualität (kb/s + farbiger Punkt)
+    const sq = document.getElementById('stream-quality');
+    const br = d.bitrate || 0;
+    if (br > 0 && d.playing) {
+      let cls, label;
+      if      (br >= 128) { cls = 'qdot-green';  label = 'Sehr gut'; }
+      else if (br >=  64) { cls = 'qdot-yellow'; label = 'Mittel';   }
+      else                { cls = 'qdot-red';    label = 'Schwach';  }
+      sq.innerHTML = `<span class="qdot ${cls}"></span>${br}\u00a0kb/s`;
+      sq.title = label;
+    } else {
+      sq.textContent = '';
+    }
+    // Station list highlighting
+    document.querySelectorAll('.station-item').forEach(el => {
+      el.classList.toggle('active', parseInt(el.dataset.id) === currentId);
+    });
+  }
+
+  function applyMeta(d) {
+    if (d.station) document.getElementById('now-station').textContent = d.station;
+    if (d.title)   document.getElementById('now-meta').textContent    = d.title;
+  }
+
+  // ── Station List ────────────────────────────────────────────
+  async function loadStations() {
+    const r = await fetch('/api/stations');
+    const data = await r.json();
+    renderStations(data.stations || [], data.current);
+  }
+
+  function renderStations(stations, curIdx) {
+    const list = document.getElementById('station-list');
+    if (!stations.length) {
+      list.innerHTML = '<div style="color:var(--muted);font-size:.85rem">Keine Sender gespeichert.</div>';
+      return;
+    }
+    list.innerHTML = stations.map((s, i) => `
+      <div class="station-item ${s.id === currentId ? 'active' : ''}" data-id="${s.id}">
+        <div class="station-info">
+          <div class="station-name">${esc(s.name)}</div>
+          <div class="station-genre">${esc(s.genre || '')}</div>
+        </div>
+        <button class="btn-play-sm" title="Abspielen" onclick="playStation(${s.id})">▶</button>
+        <button class="btn-edit-sm" title="Bearbeiten"
+          data-id="${s.id}" data-name="${esc(s.name)}" data-url="${esc(s.url)}" data-genre="${esc(s.genre||'')}"
+          onclick="openEdit(this)">✏</button>
+        <button class="btn-del-sm"  title="Löschen"   onclick="deleteStation(${s.id}, event)">✕</button>
+      </div>
+    `).join('');
+  }
+
+  async function playStation(id) {
+    currentId = id;
+    playing = true;
+    document.getElementById('btn-playstop').textContent = '■ Stop';
+    document.querySelectorAll('.station-item').forEach(el => {
+      el.classList.toggle('active', parseInt(el.dataset.id) === id);
+    });
+    await api('/api/play/' + id);
+    await loadStations();
+  }
+
+  async function deleteStation(id, e) {
+    e.stopPropagation();
+    if (!confirm('Sender löschen?')) return;
+    const r = await fetch('/api/stations/' + id, { method: 'DELETE' });
+    const d = await r.json();
+    if (d.ok) { toast('Sender gelöscht'); loadStations(); }
+    else toast('Fehler beim Löschen', true);
+  }
+  function openEdit(btn) {
+    document.getElementById('edit-id').value    = btn.dataset.id;
+    document.getElementById('edit-name').value  = btn.dataset.name;
+    document.getElementById('edit-url').value   = btn.dataset.url;
+    document.getElementById('edit-genre').value = btn.dataset.genre;
+    document.getElementById('edit-modal').classList.add('open');
+    document.getElementById('edit-name').focus();
+  }
+  function closeEdit() {
+    document.getElementById('edit-modal').classList.remove('open');
+  }
+  async function saveEdit() {
+    const id    = parseInt(document.getElementById('edit-id').value);
+    const name  = document.getElementById('edit-name').value.trim();
+    const url   = document.getElementById('edit-url').value.trim();
+    const genre = document.getElementById('edit-genre').value.trim();
+    if (!name || !url) { toast('Name und URL erforderlich', true); return; }
+    const r = await fetch('/api/stations/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, name, url, genre })
+    });
+    const d = await r.json();
+    if (d.ok) { toast('Gespeichert \u2713'); closeEdit(); loadStations(); }
+    else toast('Fehler beim Speichern', true);
+  }
+  async function addStation() {
+    const name  = document.getElementById('add-name').value.trim();
+    const url   = document.getElementById('add-url').value.trim();
+    const genre = document.getElementById('add-genre').value.trim();
+    if (!name || !url) { toast('Name und URL erforderlich', true); return; }
+    const r = await fetch('/api/stations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, url, genre })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      toast('Sender hinzugefügt ✓');
+      document.getElementById('add-name').value = '';
+      document.getElementById('add-url').value  = '';
+      document.getElementById('add-genre').value = '';
+      loadStations();
+    } else toast('Fehler: ' + (d.error || ''), true);
+  }
+
+  // ── Controls ────────────────────────────────────────────────
+  function togglePlay() {
+    const btn = document.getElementById('btn-playstop');
+    if (playing) {
+      playing = false;
+      btn.textContent = '▶ Play';
+      btn.disabled = true;
+      fetch('/api/stop').finally(() => { btn.disabled = false; });
+    } else {
+      if (currentId == null) return;
+      playing = true;
+      btn.textContent = '■ Stop';
+      btn.disabled = true;
+      fetch('/api/play/' + currentId).finally(() => { btn.disabled = false; });
+    }
+  }
+
+  // ── Volume ──────────────────────────────────────────────────
+  const slider = document.getElementById('vol-slider');
+  slider.addEventListener('input', () => {
+    document.getElementById('vol-pct').textContent =
+      Math.round(slider.value / slider.max * 100) + '%';
+    updateVolSliderBg(slider);
+  });
+  slider.addEventListener('change', () => {
+    fetch('/api/volume', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ volume: parseInt(slider.value) })
+    });
+  });
+  function updateVolSliderBg(el) {
+    const pct = (el.value / el.max) * 100;
+    el.style.background =
+      `linear-gradient(to right, var(--accent) ${pct}%, var(--bg3) ${pct}%)`;
+  }
+
+  // ── WiFi ─────────────────────────────────────────────────────
+  async function saveWifi() {
+    const ssid = document.getElementById('wifi-ssid').value.trim();
+    const pass = document.getElementById('wifi-pass').value;
+    if (!ssid) { toast('SSID erforderlich', true); return; }
+    const r = await fetch('/api/wifi', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ssid, pass })
+    });
+    const d = await r.json();
+    toast(d.ok ? 'Verbinde… IP wird gleich angezeigt' : 'Fehler', !d.ok);
+  }
+
+  async function resetWifi() {
+    if (!confirm('WLAN-Daten löschen und in AP-Modus wechseln?')) return;
+    await fetch('/api/wifi/reset', { method: 'POST' });
+    toast('AP-Modus aktiviert');
+  }
+
+  // ── Helpers ──────────────────────────────────────────────────
+  async function api(url) {
+    try { await fetch(url); } catch(e) {}
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  let toastTimer;
+  function toast(msg, isErr = false) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.borderLeft = isErr ? '3px solid var(--danger)' : '3px solid var(--accent2)';
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+  // ── OTA Upload ──────────────────────────────────────────
+  function otaUpload() {
+    const fwFile = document.getElementById('ota-file').files[0];
+    const fsFile = document.getElementById('ota-fs-file').files[0];
+
+    if (!fwFile && !fsFile) { toast('Bitte mindestens eine .bin-Datei wählen', true); return; }
+    if (fwFile && !fwFile.name.endsWith('.bin')) { toast('Firmware: nur .bin-Dateien erlaubt', true); return; }
+    if (fsFile && !fsFile.name.endsWith('.bin')) { toast('Web-Interface: nur .bin-Dateien erlaubt', true); return; }
+
+    const btn  = document.getElementById('ota-btn');
+    const wrap = document.getElementById('ota-progress-wrap');
+    const bar  = document.getElementById('ota-progress-bar');
+    const stat = document.getElementById('ota-status');
+
+    btn.disabled = true;
+    wrap.style.display = 'block';
+    bar.style.width = '0%';
+
+    function uploadXhr(file, endpoint, label, onSuccess) {
+      bar.style.width = '0%';
+      stat.textContent = label + '… 0%';
+      const fd = new FormData();
+      fd.append('data', file, file.name);
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', endpoint);
+      xhr.upload.onprogress = e => {
+        if (e.lengthComputable) {
+          const pct = Math.round(e.loaded / e.total * 100);
+          bar.style.width = pct + '%';
+          stat.textContent = label + '… ' + pct + '%';
+        }
+      };
+      xhr.onload = () => {
+        try {
+          const d = JSON.parse(xhr.responseText);
+          if (d.ok) { bar.style.width = '100%'; onSuccess(); }
+          else { stat.textContent = 'Fehler: ' + (d.error || 'Unbekannt'); toast('Update fehlgeschlagen', true); btn.disabled = false; }
+        } catch { onSuccess(); }
+      };
+      xhr.onerror = () => {
+        stat.textContent = 'Verbindung getrennt – Neustart läuft…';
+        setTimeout(() => location.reload(), 8000);
+      };
+      xhr.send(fd);
+    }
+
+    if (fsFile && fwFile) {
+      // Reihenfolge: erst LittleFS, dann Firmware → ein Neustart am Ende
+      uploadXhr(fsFile, '/api/ota/fs', 'Web-Interface wird übertragen', () => {
+        uploadXhr(fwFile, '/api/ota', 'Firmware wird übertragen', () => {
+          stat.textContent = 'Fertig! Gerät startet neu…';
+          toast('Update erfolgreich ✓');
+          setTimeout(() => location.reload(), 8000);
+        });
+      });
+    } else if (fsFile) {
+      // Nur Web-Interface (kein Neustart)
+      uploadXhr(fsFile, '/api/ota/fs', 'Web-Interface wird übertragen', () => {
+        stat.textContent = 'Web-Interface aktualisiert ✓';
+        toast('Web-Interface aktualisiert ✓');
+        btn.disabled = false;
+        setTimeout(() => location.reload(), 2000);
+      });
+    } else {
+      // Nur Firmware
+      uploadXhr(fwFile, '/api/ota', 'Firmware wird übertragen', () => {
+        stat.textContent = 'Fertig! Gerät startet neu…';
+        toast('Firmware erfolgreich übertragen ✓');
+        setTimeout(() => location.reload(), 8000);
+      });
+    }
+  }
+  // ── Init ────────────────────────────────────────────────────
+  connectWS();
+  loadStations();
+  fetch('/api/status').then(r => r.json()).then(applyStatus).catch(() => {});
+</script>
+<footer style="text-align:center;padding:6px 0 10px;font-size:0.7rem;color:#555;letter-spacing:.04em;">
+  iRadio v1.3.0 &bull; 2026-07-17
+</footer>
+</body>
+</html>

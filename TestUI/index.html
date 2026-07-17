@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iRadio – Test UI</title>
+<style>
+/* ═══════════════════════════════════════════
+   Design-System
+═══════════════════════════════════════════ */
+:root {
+  --bg:      #0e0e14;
+  --bg2:     #16161f;
+  --bg3:     #1e1e2c;
+  --bg4:     #26263a;
+  --bg5:     #2e2e46;
+  --accent:  #7c6af7;
+  --acc2:    #56cfb2;
+  --warn:    #f7a86a;
+  --danger:  #f76a6a;
+  --ok:      #4cdd9a;
+  --text:    #e8e8f2;
+  --muted:   #72729a;
+  --border:  rgba(255,255,255,.06);
+  --r:       14px;
+  --sh:      0 8px 40px rgba(0,0,0,.55);
+}
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+html { scroll-behavior:smooth; }
+body {
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  background:var(--bg);
+  background-image:
+    radial-gradient(ellipse 60% 50% at 15% 40%, rgba(124,106,247,.07) 0%, transparent 100%),
+    radial-gradient(ellipse 50% 40% at 85% 70%, rgba(86,207,178,.05) 0%, transparent 100%);
+  color:var(--text);
+  min-height:100vh;
+  padding-bottom:100px;
+}
+
+/* ── Test-Banner ── */
+.test-banner {
+  background:linear-gradient(90deg,#0d2038,#112d50);
+  border-bottom:1px solid rgba(100,160,255,.2);
+  color:#7ab4f5;
+  text-align:center;
+  padding:9px 16px;
+  font-size:.75rem;
+  font-weight:700;
+  letter-spacing:.1em;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+}
+.test-banner .badge {
+  background:rgba(100,160,255,.15);
+  border:1px solid rgba(100,160,255,.3);
+  border-radius:20px;
+  padding:2px 10px;
+  font-size:.68rem;
+  letter-spacing:.05em;
+}
+
+/* ── Header ── */
+header {
+  position:sticky; top:0; z-index:200;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:13px 20px;
+  background:rgba(14,14,20,.92);
+  backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--border);
+}
+.logo {
+  font-size:1.35rem;
+  font-weight:800;
+  letter-spacing:-.02em;
+  background:linear-gradient(130deg,var(--accent),var(--acc2));
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+
+/* Status pill */
+.pill {
+  display:flex; align-items:center; gap:7px;
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:30px;
+  padding:5px 13px;
+  font-size:.8rem;
+  font-weight:500;
+  transition:border-color .3s;
+}
+.pill.connected   { border-color:rgba(76,221,154,.3); }
+.pill.ap          { border-color:rgba(74,158,255,.3); }
+.pill.disconnected{ border-color:rgba(247,106,106,.3); }
+.dot {
+  width:8px; height:8px;
+  border-radius:50%;
+  background:var(--muted);
+  flex-shrink:0;
+  transition:background .3s, box-shadow .3s;
+}
+.dot.connected {
+  background:var(--ok);
+  box-shadow:0 0 0 0 rgba(76,221,154,.5);
+  animation:ripple 2s infinite;
+}
+.dot.ap {
+  background:#4a9eff;
+  box-shadow:0 0 0 0 rgba(74,158,255,.5);
+  animation:ripple 1.6s infinite;
+}
+.dot.connecting { background:var(--warn); animation:blink .7s infinite; }
+.dot.disconnected { background:var(--danger); animation:blink .5s infinite; }
+@keyframes ripple {
+  0%  { box-shadow:0 0 0 0   rgba(76,221,154,.5); }
+  70% { box-shadow:0 0 0 7px rgba(76,221,154,0); }
+  100%{ box-shadow:0 0 0 0   rgba(76,221,154,0); }
+}
+@keyframes blink { 50%{ opacity:.2; } }
+
+.header-right { display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
+.ip-label { font-size:.68rem; color:var(--muted); }
+
+/* ── Layout ── */
+.main {
+  max-width:680px;
+  margin:0 auto;
+  padding:20px 14px;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+}
+
+/* ── Card ── */
+.card {
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:20px;
+  box-shadow:var(--sh);
+}
+.card-head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:16px;
+}
+.card-title {
+  font-size:.65rem;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.12em;
+  color:var(--muted);
+}
+
+/* ── Player ── */
+.player-top {
+  display:flex;
+  align-items:center;
+  gap:14px;
+  margin-bottom:18px;
+}
+.album-art {
+  width:64px; height:64px;
+  border-radius:12px;
+  background:linear-gradient(135deg,var(--bg4),var(--bg5));
+  border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center;
+  font-size:2rem;
+  flex-shrink:0;
+  box-shadow:0 4px 20px rgba(0,0,0,.4);
+  transition:border-color .4s;
+  position:relative;
+  overflow:hidden;
+}
+.album-art::after {
+  content:'';
+  position:absolute; inset:0;
+  background:conic-gradient(from 0deg, var(--accent), var(--acc2), var(--accent));
+  opacity:0;
+  transition:opacity .4s;
+  border-radius:inherit;
+}
+.album-art.playing { border-color:rgba(124,106,247,.5); }
+.album-art.playing::after { opacity:.12; animation:spin 8s linear infinite; }
+@keyframes spin { to{ transform:rotate(360deg); } }
+
+.player-info { flex:1; min-width:0; }
+.p-station {
+  font-size:1.05rem;
+  font-weight:700;
+  margin-bottom:4px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.p-meta {
+  font-size:.8rem;
+  color:var(--muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  min-height:1.1em;
+  transition:color .3s;
+}
+.p-meta.active { color:var(--acc2); }
+
+/* Equalizer */
+.eq-wrap { display:flex; align-items:flex-end; gap:2px; height:36px; flex-shrink:0; }
+.eq-b {
+  width:4px; border-radius:2px; min-height:4px;
+  background:linear-gradient(to top, var(--accent), var(--acc2));
+  transition:height .08s ease;
+}
+.eq-wrap.paused .eq-b { height:4px!important; background:var(--bg4); transition:height .3s; }
+
+/* Volume */
+.vol-row {
+  display:flex; align-items:center; gap:10px;
+  margin-bottom:18px;
+}
+.vol-icon { color:var(--muted); flex-shrink:0; font-size:1rem; width:18px; text-align:center; }
+input[type=range] {
+  -webkit-appearance:none; appearance:none;
+  flex:1; height:6px; border-radius:3px;
+  background:var(--bg3); outline:none; cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance:none;
+  width:20px; height:20px; border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 0 3px rgba(124,106,247,.22), 0 2px 8px rgba(0,0,0,.4);
+  transition:box-shadow .2s, transform .1s;
+  cursor:grab;
+}
+input[type=range]::-webkit-slider-thumb:hover {
+  box-shadow:0 0 0 6px rgba(124,106,247,.28), 0 2px 12px rgba(0,0,0,.4);
+  transform:scale(1.1);
+}
+input[type=range]:active::-webkit-slider-thumb { cursor:grabbing; }
+.vol-pct { font-size:.8rem; font-weight:700; color:var(--text); width:38px; text-align:right; }
+
+/* Controls */
+.controls { display:flex; gap:10px; justify-content:center; align-items:center; }
+.btn {
+  border:none; border-radius:10px;
+  padding:10px 22px;
+  font-size:.84rem; font-weight:600;
+  cursor:pointer;
+  transition:transform .12s, box-shadow .2s, background .2s;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  letter-spacing:.02em; font-family:inherit;
+}
+.btn:active { transform:scale(.95); }
+.btn-primary {
+  background:linear-gradient(135deg, var(--accent), #9b7cf7);
+  color:#fff;
+  box-shadow:0 4px 18px rgba(124,106,247,.4);
+  min-width:100px;
+}
+.btn-primary:hover { box-shadow:0 4px 26px rgba(124,106,247,.6); }
+.btn-ghost {
+  background:var(--bg3); color:var(--text);
+  border:1px solid var(--border);
+}
+.btn-ghost:hover { background:var(--bg4); }
+.btn-danger {
+  background:linear-gradient(135deg,var(--danger),#d85555);
+  color:#fff;
+  box-shadow:0 4px 14px rgba(247,106,106,.3);
+}
+.btn-sm { padding:7px 14px; font-size:.77rem; border-radius:8px; }
+
+/* ── Station list ── */
+.slist { display:flex; flex-direction:column; gap:7px; }
+.sitem {
+  display:flex; align-items:center; gap:10px;
+  background:var(--bg3);
+  border:2px solid transparent;
+  border-radius:11px;
+  padding:10px 13px;
+  transition:border-color .2s, background .2s, transform .12s;
+  cursor:default;
+}
+.sitem:hover { background:var(--bg4); transform:translateX(3px); }
+.sitem.active {
+  border-color:rgba(124,106,247,.5);
+  background:rgba(124,106,247,.08);
+}
+.snum {
+  width:22px; text-align:center;
+  font-size:.7rem; color:var(--muted); font-weight:700; flex-shrink:0;
+}
+.sinfo { flex:1; min-width:0; }
+.sname {
+  font-size:.88rem; font-weight:600;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  transition:color .2s;
+}
+.sitem.active .sname { color:var(--accent); }
+.sgenre { font-size:.68rem; color:var(--muted); margin-top:1px; }
+.sactions { display:flex; gap:5px; flex-shrink:0; }
+.btn-play-s {
+  width:34px; height:34px;
+  border:none; border-radius:8px;
+  background:var(--accent); color:#fff;
+  font-size:.9rem; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  transition:background .2s, transform .1s;
+}
+.btn-play-s:hover { background:#9b7cf7; }
+.btn-play-s:active { transform:scale(.9); }
+.btn-del-s {
+  width:30px; height:30px;
+  border:none; border-radius:8px;
+  background:transparent; color:var(--muted);
+  cursor:pointer; font-size:.83rem;
+  display:flex; align-items:center; justify-content:center;
+  transition:color .2s, background .2s;
+}
+.btn-del-s:hover { color:var(--danger); background:rgba(247,106,106,.1); }
+
+/* Add station */
+.add-toggle {
+  display:flex; align-items:center; gap:6px;
+  cursor:pointer; color:var(--accent);
+  font-size:.83rem; font-weight:600;
+  padding:10px 0 0;
+  border-top:1px solid var(--border);
+  margin-top:14px;
+  user-select:none;
+  list-style:none;
+}
+.add-toggle::before { content:'+'; font-size:1.1rem; transition:transform .2s; }
+details[open] .add-toggle::before { transform:rotate(45deg); }
+.add-body { margin-top:13px; display:flex; flex-direction:column; gap:9px; }
+.form-2 { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+input[type=text],input[type=url],input[type=password] {
+  width:100%; background:var(--bg3);
+  border:1.5px solid transparent; border-radius:8px;
+  padding:10px 13px; color:var(--text);
+  font-size:.84rem; outline:none; font-family:inherit;
+  transition:border-color .2s, background .2s;
+}
+input:focus { border-color:var(--accent); background:var(--bg4); }
+::placeholder { color:var(--muted); }
+
+/* WiFi */
+.wifi-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:10px; }
+.wifi-info-bar {
+  font-size:.74rem; min-height:1.2em; padding:4px 0;
+  transition:color .3s;
+}
+
+/* ── Toast ── */
+#toast {
+  position:fixed; bottom:26px; left:50%;
+  transform:translateX(-50%) translateY(80px);
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-left:3px solid var(--acc2);
+  color:var(--text);
+  padding:10px 22px; border-radius:30px;
+  font-size:.84rem; font-weight:500;
+  box-shadow:0 8px 30px rgba(0,0,0,.5);
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+  pointer-events:none; z-index:9999; white-space:nowrap;
+}
+#toast.show { transform:translateX(-50%) translateY(0); }
+
+/* ── Dev Panel ── */
+#dev-btn {
+  position:fixed; bottom:22px; right:22px; z-index:800;
+  background:linear-gradient(135deg,#0d2540,#153560);
+  color:#6ab0f5;
+  border:1px solid rgba(100,170,255,.25);
+  border-radius:12px;
+  padding:10px 16px;
+  font-size:.78rem; font-weight:700;
+  cursor:pointer; letter-spacing:.06em;
+  box-shadow:0 4px 20px rgba(0,0,0,.45);
+  transition:transform .15s, box-shadow .2s;
+  display:flex; align-items:center; gap:7px;
+  font-family:inherit;
+}
+#dev-btn:hover { transform:translateY(-2px); box-shadow:0 6px 28px rgba(0,0,0,.55); }
+
+#dev-panel {
+  position:fixed; bottom:70px; right:22px;
+  width:300px; max-height:72vh; overflow-y:auto;
+  background:rgba(10,14,28,.97);
+  backdrop-filter:blur(24px);
+  border:1px solid rgba(100,170,255,.18);
+  border-radius:16px;
+  padding:16px;
+  z-index:799;
+  display:none;
+  font-size:.8rem;
+  box-shadow:0 20px 60px rgba(0,0,0,.7);
+}
+#dev-panel.open { display:block; animation:slideUp .22s ease; }
+@keyframes slideUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+.dp-head {
+  font-size:.68rem; font-weight:800; letter-spacing:.1em;
+  text-transform:uppercase; color:#6ab0f5;
+  padding-bottom:10px; margin-bottom:12px;
+  border-bottom:1px solid rgba(100,170,255,.18);
+  display:flex; align-items:center; gap:6px;
+}
+.dp-section { margin-bottom:13px; }
+.dp-label {
+  font-size:.63rem; text-transform:uppercase; letter-spacing:.08em;
+  color:var(--muted); margin-bottom:6px;
+}
+.dp-btns { display:flex; flex-wrap:wrap; gap:5px; }
+.db {
+  border:none; border-radius:6px;
+  padding:5px 10px; font-size:.73rem; font-weight:600;
+  cursor:pointer; font-family:inherit;
+  background:var(--bg3); color:var(--text);
+  border:1px solid var(--border);
+  transition:all .12s;
+}
+.db:hover { background:var(--bg4); }
+.db.ok     { background:rgba(76,221,154,.12); border-color:rgba(76,221,154,.35); color:var(--ok); }
+.db.warn   { background:rgba(247,168,106,.12); border-color:rgba(247,168,106,.35); color:var(--warn); }
+.db.danger { background:rgba(247,106,106,.12); border-color:rgba(247,106,106,.35); color:var(--danger); }
+.db.accent { background:rgba(124,106,247,.15); border-color:rgba(124,106,247,.4); color:var(--accent); }
+.db:active { transform:scale(.94); }
+
+.dp-log {
+  background:rgba(0,0,0,.5);
+  border:1px solid rgba(100,170,255,.12);
+  border-radius:8px;
+  padding:9px; font-family:'Cascadia Code','Consolas',monospace;
+  font-size:.67rem; color:#6ab0f5;
+  max-height:110px; overflow-y:auto; line-height:1.6;
+}
+.log-ts { color:rgba(100,170,255,.4); margin-right:5px; }
+
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--bg4); border-radius:2px; }
+
+@media(max-width:500px){
+  .form-2,.wifi-grid{ grid-template-columns:1fr; }
+  #dev-panel{ width:calc(100vw - 28px); right:14px; }
+  .controls .btn{ padding:10px 14px; font-size:.8rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── Test Banner ── -->
+<div class="test-banner">
+  <span>🔧 TEST UI</span>
+  <span class="badge">ESP32 simuliert</span>
+  <span style="opacity:.55;font-weight:400;font-size:.7rem;letter-spacing:.04em">Kein Gerät erforderlich</span>
+</div>
+
+<!-- ── Header ── -->
+<header>
+  <div class="logo">📻 iRadio</div>
+  <div class="header-right">
+    <div class="pill" id="wifi-pill">
+      <div class="dot connecting" id="wifi-dot"></div>
+      <span id="wifi-label">Verbinde…</span>
+    </div>
+    <div class="ip-label" id="ip-label"></div>
+  </div>
+</header>
+
+<!-- ── Main ── -->
+<div class="main">
+
+  <!-- Player -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">Now Playing</div>
+      <div class="eq-wrap paused" id="eq">
+        <div class="eq-b"></div><div class="eq-b"></div>
+        <div class="eq-b"></div><div class="eq-b"></div>
+        <div class="eq-b"></div><div class="eq-b"></div>
+        <div class="eq-b"></div><div class="eq-b"></div>
+      </div>
+    </div>
+
+    <div class="player-top">
+      <div class="album-art" id="art">📻</div>
+      <div class="player-info">
+        <div class="p-station" id="p-station">—</div>
+        <div class="p-meta"    id="p-meta"></div>
+      </div>
+    </div>
+
+    <div class="vol-row">
+      <span class="vol-icon" id="vol-icon">🔈</span>
+      <input type="range" id="vol-slider" min="0" max="21" value="10">
+      <span class="vol-pct" id="vol-pct">—</span>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-ghost" onclick="cmdPrev()">◀ Zurück</button>
+      <button class="btn btn-primary" id="btn-ps" onclick="cmdPlayStop()">▶ Play</button>
+      <button class="btn btn-ghost" onclick="cmdNext()">Weiter ▶</button>
+    </div>
+  </div>
+
+  <!-- Stations -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">📻 Sender</div>
+      <span id="s-count" style="font-size:.68rem;color:var(--muted)"></span>
+    </div>
+    <div class="slist" id="slist"></div>
+
+    <details>
+      <summary class="add-toggle">Sender hinzufügen</summary>
+      <div class="add-body">
+        <div class="form-2">
+          <input id="add-name"  type="text" placeholder="Sendername">
+          <input id="add-genre" type="text" placeholder="Genre (optional)">
+        </div>
+        <input id="add-url" type="url" placeholder="Stream-URL  https://…">
+        <button class="btn btn-primary" onclick="cmdAdd()" style="width:100%">Speichern</button>
+      </div>
+    </details>
+  </div>
+
+  <!-- WiFi Settings -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">⚙ WLAN-Einstellungen</div>
+    </div>
+    <div class="wifi-grid">
+      <input id="w-ssid" type="text"     placeholder="WLAN-Name (SSID)">
+      <input id="w-pass" type="password" placeholder="Passwort">
+    </div>
+    <div style="display:flex;gap:9px;margin-bottom:8px">
+      <button class="btn btn-primary" onclick="cmdWifi()" style="flex:1">Verbinden</button>
+      <button class="btn btn-danger btn-sm" onclick="cmdWifiReset()">AP Reset</button>
+    </div>
+    <div class="wifi-info-bar" id="wifi-info"></div>
+  </div>
+
+</div><!-- .main -->
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Dev Tools -->
+<button id="dev-btn" onclick="devToggle()">🔧 DEV TOOLS</button>
+<div id="dev-panel">
+  <div class="dp-head">🔧 Simulator Controls</div>
+
+  <div class="dp-section">
+    <div class="dp-label">WiFi-Zustand</div>
+    <div class="dp-btns">
+      <button class="db" onclick="simWifi('connecting')">⏳ Verbinde</button>
+      <button class="db ok"    onclick="simWifi('connected')">✓ Verbunden</button>
+      <button class="db warn"  onclick="simWifi('ap')">📶 AP-Modus</button>
+      <button class="db danger" onclick="simWifi('disconnected')">✗ Getrennt</button>
+    </div>
+  </div>
+
+  <div class="dp-section">
+    <div class="dp-label">Player</div>
+    <div class="dp-btns">
+      <button class="db ok"    onclick="simPlay()">▶ Spielen</button>
+      <button class="db"       onclick="simStop()">■ Stop</button>
+      <button class="db warn"  onclick="simBuffer()">⏳ Buffering</button>
+      <button class="db danger" onclick="simError()">⚠ Fehler</button>
+    </div>
+  </div>
+
+  <div class="dp-section">
+    <div class="dp-label">Metadaten (ICY)</div>
+    <div class="dp-btns">
+      <button class="db accent" onclick="simNewMeta()">🔄 Neuer Titel</button>
+      <button class="db"        onclick="simClearMeta()">✕ Leeren</button>
+    </div>
+  </div>
+
+  <div class="dp-section">
+    <div class="dp-label">Poti-Simulation (ADC1)</div>
+    <div class="dp-btns">
+      <button class="db" onclick="simPotiRandom()">🎛 Zufalls-Vol</button>
+      <button class="db" onclick="simVol(0)">Vol 0</button>
+      <button class="db" onclick="simVol(10)">Vol 10</button>
+      <button class="db" onclick="simVol(21)">Vol 21</button>
+    </div>
+  </div>
+
+  <div class="dp-section">
+    <div class="dp-label">Event-Log (WebSocket-Simulation)</div>
+    <div class="dp-log" id="dp-log"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+//  Simuliertes Backend  ·  Entspricht der ESP32-Firmware 1:1
+// ═══════════════════════════════════════════════════════════════════
+
+// ── Simulated metadata pool ─────────────────────────────────────
+const META = [
+  "Ed Sheeran – Shape of You",       "Coldplay – Yellow",
+  "Dua Lipa – Levitating",           "The Weeknd – Blinding Lights",
+  "Billie Eilish – bad guy",         "Harry Styles – Watermelon Sugar",
+  "Imagine Dragons – Thunder",       "Tones and I – Dance Monkey",
+  "Lewis Capaldi – Someone You Loved","Adele – Rolling in the Deep",
+  "Bruno Mars – Uptown Funk",        "Maroon 5 – Memories",
+  "Kygo – Firestone",                "Lost Frequencies – Are You With Me",
+  "Zedd – The Middle",               "Clean Bandit – Rockabye",
+];
+
+// ── Default stations ────────────────────────────────────────────
+const DEFAULTS = [
+  {id:1, name:"Bayern 3",        url:"https://br-br3-live.cast.addradio.de/br/br3/live/mp3/128/stream.mp3",             genre:"Pop"},
+  {id:2, name:"SWR3",            url:"https://liveradio.swr.de/sw282p3/swr3/play.mp3",                                  genre:"Pop"},
+  {id:3, name:"Deutschlandfunk", url:"https://st01.sslstream.dlf.de/dlf/01/128/mp3/stream.mp3",                         genre:"Info"},
+  {id:4, name:"1LIVE",           url:"https://wdr-1live-live.icecastssl.wdr.de/wdr/1live/live/mp3/128/stream.mp3",      genre:"Pop"},
+  {id:5, name:"Radio Paradise",  url:"http://stream.radioparadise.com/mp3-128",                                         genre:"Rock/Mix"},
+  {id:6, name:"Antenne Bayern",  url:"https://s3-webradio.antenne.de/antenne/stream/mp3",                               genre:"Pop"},
+];
+
+// ── Application state  (mirrors ESP32 state machine) ────────────
+const S = {
+  playing:    false,
+  buffering:  false,
+  volume:     10,
+  currentId:  null,
+  wifiState:  'connecting',   // connecting | connected | ap | disconnected
+  ssid:       'Heimnetz-5G',
+  ip:         '192.168.1.42',
+  station:    '',
+  meta:       '',
+  stations:   [],
+  nextId:     7,
+};
+
+// ── Persistence ─────────────────────────────────────────────────
+function persist()   { try { localStorage.setItem('ir_st', JSON.stringify(S.stations)); } catch(e){} }
+function loadStore() {
+  try {
+    const raw = localStorage.getItem('ir_st');
+    if (raw) { S.stations = JSON.parse(raw); S.nextId = Math.max(...S.stations.map(s=>s.id),6)+1; return; }
+  } catch(e){}
+  S.stations = DEFAULTS.map(s=>({...s}));
+  persist();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Simulated API  –  mirrors /api/* endpoints of WebMgr.cpp
+// ═══════════════════════════════════════════════════════════════════
+function apiPlay(id, delay = 900) {
+  const st = S.stations.find(s=>s.id===id);
+  if (!st) return;
+  S.currentId = id; S.station = st.name; S.meta = '';
+  S.playing = false; S.buffering = true;
+  wsLog(`▶ connecttohost → ${st.name}`);
+  renderPlayer(); renderStations();
+  setTimeout(() => {
+    S.buffering = false; S.playing = true;
+    S.meta = META[Math.floor(Math.random()*META.length)];
+    wsLog(`audio_showstation("${st.name}")`);
+    wsLog(`audio_showstreamtitle("${S.meta}")`);
+    renderPlayer(); renderStations();
+    toast('▶ ' + st.name);
+  }, delay + Math.random()*400);
+}
+
+function apiStop() {
+  S.playing = false; S.buffering = false;
+  wsLog('■ stopSong()');
+  renderPlayer(); renderStations();
+  toast('Wiedergabe gestoppt');
+}
+
+function apiNext() {
+  if (!S.stations.length) return;
+  const idx  = S.stations.findIndex(s=>s.id===S.currentId);
+  const next = S.stations[(idx+1) % S.stations.length];
+  apiPlay(next.id);
+}
+
+function apiPrev() {
+  if (!S.stations.length) return;
+  const idx  = S.stations.findIndex(s=>s.id===S.currentId);
+  const prev = S.stations[(idx<=0 ? S.stations.length-1 : idx-1)];
+  apiPlay(prev.id);
+}
+
+function apiVolume(vol) {
+  S.volume = Math.max(0, Math.min(21, Math.round(vol)));
+  wsLog(`setVolume(${S.volume}) → ${pct()}%`);
+  renderVolume();
+}
+
+function apiAddStation(name, url, genre) {
+  if (!name.trim() || !url.trim()) return false;
+  S.stations.push({id:S.nextId++, name:name.trim(), url:url.trim(), genre:genre.trim()});
+  persist();
+  wsLog(`POST /api/stations → "${name.trim()}"`);
+  return true;
+}
+
+function apiDelete(id) {
+  const st = S.stations.find(s=>s.id===id);
+  if (!st) return;
+  S.stations = S.stations.filter(s=>s.id!==id);
+  if (S.currentId === id) { S.currentId=null; S.playing=false; S.station=''; S.meta=''; }
+  persist();
+  wsLog(`DELETE /api/stations/${id} → "${st.name}"`);
+  renderPlayer(); renderStations();
+  toast(st.name + ' gelöscht');
+}
+
+function apiSaveWifi(ssid, pass) {
+  if (!ssid.trim()) return false;
+  S.ssid = ssid.trim(); S.wifiState = 'connecting'; S.ip = '';
+  wsLog(`saveCredentials("${ssid}")`);
+  renderWifi();
+  setTimeout(() => {
+    S.wifiState = 'connected';
+    S.ip = '192.168.' + (1+~~(Math.random()*3)) + '.' + (10+~~(Math.random()*240));
+    wsLog(`WiFi connected  IP=${S.ip}`);
+    renderWifi(); toast('Verbunden mit ' + S.ssid);
+    if (S.stations.length && !S.playing) apiPlay(S.stations[0].id, 600);
+  }, 1800 + Math.random()*800);
+  return true;
+}
+
+function apiWifiReset() {
+  S.wifiState = 'ap'; S.ssid = 'iRadio-Setup'; S.ip = '192.168.4.1';
+  S.playing = false; S.buffering = false;
+  wsLog('startAP("iRadio-Setup")');
+  renderWifi(); renderPlayer();
+  toast('AP-Modus aktiv – SSID: iRadio-Setup');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  UI Commands  –  button handlers
+// ═══════════════════════════════════════════════════════════════════
+function cmdPlayStop() {
+  if (S.playing) apiStop();
+  else if (S.currentId) apiPlay(S.currentId);
+  else if (S.stations.length) apiPlay(S.stations[0].id);
+}
+function cmdNext()  { apiNext(); }
+function cmdPrev()  { apiPrev(); }
+function cmdAdd() {
+  const name = q('add-name').value, url = q('add-url').value, genre = q('add-genre').value;
+  if (apiAddStation(name, url, genre)) {
+    q('add-name').value = q('add-url').value = q('add-genre').value = '';
+    renderStations(); toast('Sender gespeichert ✓');
+  } else toast('Name und URL sind Pflichtfelder', true);
+}
+function cmdWifi() {
+  const ssid = q('w-ssid').value, pass = q('w-pass').value;
+  apiSaveWifi(ssid, pass) ? toast('Verbinde mit ' + ssid + '…') : toast('SSID eingeben', true);
+}
+function cmdWifiReset() {
+  if (confirm('WLAN-Daten löschen und AP-Modus starten?')) apiWifiReset();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Render  –  mirrors WebSocket status broadcasts
+// ═══════════════════════════════════════════════════════════════════
+function renderPlayer() {
+  q('p-station').textContent = S.station || '—';
+  q('p-meta').textContent    = S.meta    || '';
+  q('p-meta').classList.toggle('active', !!S.meta && S.playing);
+  q('btn-ps').textContent    = S.playing ? '■ Stop' : (S.buffering ? '⏳…' : '▶ Play');
+  q('art').classList.toggle('playing', S.playing);
+  q('eq').classList.toggle('paused', !S.playing);
+  q('vol-icon').textContent  = S.volume === 0 ? '🔇' : S.volume < 8 ? '🔈' : S.volume < 16 ? '🔉' : '🔊';
+  renderVolume();
+}
+
+function renderVolume() {
+  const sl = q('vol-slider');
+  if (!sl.matches(':active')) sl.value = S.volume;
+  q('vol-pct').textContent = pct() + '%';
+  sliderBg(sl);
+}
+
+function renderStations() {
+  q('s-count').textContent = S.stations.length + ' Sender';
+  const list = q('slist');
+  if (!S.stations.length) {
+    list.innerHTML = '<div style="color:var(--muted);text-align:center;padding:14px 0;font-size:.84rem">Keine Sender vorhanden.</div>';
+    return;
+  }
+  list.innerHTML = S.stations.map((s,i) => `
+    <div class="sitem ${s.id===S.currentId?'active':''}" data-id="${s.id}">
+      <div class="snum">${i+1}</div>
+      <div class="sinfo">
+        <div class="sname">${esc(s.name)}</div>
+        <div class="sgenre">${esc(s.genre||'–')}</div>
+      </div>
+      <div class="sactions">
+        <button class="btn-play-s" onclick="apiPlay(${s.id})" title="Abspielen">
+          ${s.id===S.currentId && S.playing ? '■' : '▶'}
+        </button>
+        <button class="btn-del-s" onclick="apiDelete(${s.id})" title="Löschen">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderWifi() {
+  const pill  = q('wifi-pill');
+  const dot   = q('wifi-dot');
+  const label = q('wifi-label');
+  const ipLbl = q('ip-label');
+  const info  = q('wifi-info');
+
+  dot.className   = 'dot ' + S.wifiState;
+  pill.className  = 'pill ' + S.wifiState;
+  const MAP = { connected:'Verbunden', connecting:'Verbinde…', ap:'AP-Modus', disconnected:'Getrennt' };
+  label.textContent = MAP[S.wifiState] || S.wifiState;
+
+  if (S.wifiState === 'connected') {
+    ipLbl.textContent = S.ip;
+    info.textContent  = '✓ Verbunden mit »' + S.ssid + '«   IP: ' + S.ip;
+    info.style.color  = 'var(--ok)';
+  } else if (S.wifiState === 'ap') {
+    ipLbl.textContent = '192.168.4.1';
+    info.textContent  = '📶 AP aktiv  SSID: iRadio-Setup  PW: iRadio123  →  192.168.4.1';
+    info.style.color  = '#4a9eff';
+  } else if (S.wifiState === 'disconnected') {
+    ipLbl.textContent = '';
+    info.textContent  = '✗ Keine WLAN-Verbindung – AP-Fallback startet…';
+    info.style.color  = 'var(--danger)';
+  } else {
+    ipLbl.textContent = '';
+    info.textContent  = '⏳ Verbindungsaufbau läuft…';
+    info.style.color  = 'var(--warn)';
+  }
+}
+
+function renderAll() { renderPlayer(); renderStations(); renderWifi(); }
+
+// ═══════════════════════════════════════════════════════════════════
+//  Equalizer Animation
+// ═══════════════════════════════════════════════════════════════════
+const EQ_BARS = document.querySelectorAll('#eq .eq-b');
+let eqTimer, prevPlaying = false;
+function eqTick() {
+  if (!S.playing) return;
+  EQ_BARS.forEach(b => { b.style.height = (8 + Math.random()*88) + '%'; });
+  eqTimer = setTimeout(eqTick, 70 + ~~(Math.random()*70));
+}
+setInterval(() => {
+  if (S.playing !== prevPlaying) {
+    prevPlaying = S.playing;
+    clearTimeout(eqTimer);
+    if (S.playing) eqTick();
+  }
+}, 80);
+
+// ── Auto metadata rotation (simulates ICY updates ~30 s) ─────────
+setInterval(() => {
+  if (!S.playing) return;
+  S.meta = META[~~(Math.random()*META.length)];
+  q('p-meta').textContent = S.meta;
+  q('p-meta').classList.add('active');
+  wsLog(`audio_showstreamtitle("${S.meta}")`);
+}, 30000);
+
+// ── Volume slider ────────────────────────────────────────────────
+const volSlider = q('vol-slider');
+volSlider.addEventListener('input', () => {
+  q('vol-pct').textContent = Math.round(volSlider.value/21*100) + '%';
+  sliderBg(volSlider);
+});
+volSlider.addEventListener('change', () => apiVolume(+volSlider.value));
+
+// ═══════════════════════════════════════════════════════════════════
+//  Dev Tools  –  state manipulation shortcuts
+// ═══════════════════════════════════════════════════════════════════
+function devToggle() { q('dev-panel').classList.toggle('open'); }
+
+function simWifi(state) {
+  const IP_MAP = { connected:'192.168.1.42', ap:'192.168.4.1', connecting:'', disconnected:'' };
+  S.wifiState = state; S.ip = IP_MAP[state] || '';
+  if (state === 'ap') S.ssid = 'iRadio-Setup';
+  wsLog(`[SIM] WiFi → ${state}`);
+  renderWifi();
+  if (state === 'connected' && S.stations.length && !S.playing)
+    setTimeout(() => apiPlay(S.stations[0].id), 500);
+  if (state === 'ap' || state === 'disconnected') apiStop();
+}
+function simPlay() {
+  if (S.stations.length) apiPlay(S.stations[~~(Math.random()*S.stations.length)].id, 200);
+}
+function simStop() { apiStop(); wsLog('[SIM] Stop'); }
+function simBuffer() {
+  S.playing = false; S.buffering = true;
+  wsLog('[SIM] Buffering…'); renderPlayer();
+  toast('Buffering…');
+}
+function simError() {
+  S.playing = false; S.buffering = false;
+  wsLog('[SIM] audio_eof_stream → ERROR'); renderPlayer(); renderStations();
+  toast('Stream-Fehler', true);
+}
+function simNewMeta() {
+  S.meta = META[~~(Math.random()*META.length)];
+  wsLog(`[SIM] audio_showstreamtitle("${S.meta}")`);
+  q('p-meta').textContent = S.meta;
+  q('p-meta').classList.add('active');
+}
+function simClearMeta() {
+  S.meta = ''; q('p-meta').textContent = '';
+  q('p-meta').classList.remove('active');
+  wsLog('[SIM] Meta geleert');
+}
+function simPotiRandom() {
+  const v = ~~(Math.random()*22);
+  wsLog(`[SIM] Poti ADC1 → vol ${v} (${Math.round(v/21*100)}%)`);
+  apiVolume(v); toast('Poti: ' + v + ' (' + Math.round(v/21*100) + '%)');
+}
+function simVol(v) { wsLog(`[SIM] Poti → ${v}`); apiVolume(v); }
+
+// ── WebSocket log (simulates WS messages) ────────────────────────
+function wsLog(msg) {
+  const log = q('dp-log');
+  const t   = new Date();
+  const ts  = [t.getHours(),t.getMinutes(),t.getSeconds()].map(v=>String(v).padStart(2,'0')).join(':');
+  const el  = document.createElement('div');
+  el.innerHTML = `<span class="log-ts">${ts}</span>${esc(msg)}`;
+  log.insertBefore(el, log.firstChild);
+  while (log.children.length > 25) log.removeChild(log.lastChild);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Helpers
+// ═══════════════════════════════════════════════════════════════════
+function q(id)  { return document.getElementById(id); }
+function pct()  { return Math.round(S.volume/21*100); }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function sliderBg(el) {
+  const p = el.value/el.max*100;
+  el.style.background = `linear-gradient(to right,var(--accent) ${p}%,var(--bg3) ${p}%)`;
+}
+
+let toastT;
+function toast(msg, err=false) {
+  const el = q('toast');
+  el.textContent  = msg;
+  el.style.borderLeftColor = err ? 'var(--danger)' : 'var(--acc2)';
+  el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Bootstrap
+// ═══════════════════════════════════════════════════════════════════
+loadStore();
+renderAll();
+wsLog('🚀 iRadio Test UI gestartet');
+wsLog('→ simuliert ESP32 WebMgr + AudioPlayer');
+
+// Simulate initial WiFi connect after 1.8 s
+setTimeout(() => {
+  if (S.wifiState === 'connecting') {
+    S.wifiState = 'connected';
+    renderWifi();
+    wsLog('WiFi connected – ' + S.ssid + ' / ' + S.ip);
+    toast('Verbunden mit ' + S.ssid);
+    setTimeout(() => apiPlay(S.stations[0].id, 700), 400);
+  }
+}, 1800);
+</script>
+</body>
+</html>

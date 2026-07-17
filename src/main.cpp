@@ -1,0 +1,190 @@
+// ============================================================
+//  iRadio – main.cpp
+//  ESP32-S3 + MAX98357A + WS2812 + Potentiometer
+// ============================================================
+#include <Arduino.h>
+#include <LittleFS.h>
+
+#include "config.h"
+#include "LedMgr.h"
+#include "VolumeMgr.h"
+#include "StationMgr.h"
+#include "AudioPlayer.h"
+#include "WiFiMgr.h"
+#include "WebMgr.h"
+#include "DisplayMgr.h"
+
+// ── Globale Objekte ─────────────────────────────────────────
+LedMgr      ledMgr;
+VolumeMgr   volumeMgr;
+StationMgr  stationMgr;
+AudioPlayer audioPlayer;
+WiFiMgr     wifiMgr;
+DisplayMgr  displayMgr;
+
+// WebMgr benötigt Referenzen auf andere Manager
+WebMgr webMgr(stationMgr, audioPlayer, wifiMgr, volumeMgr);
+
+// ── Audio-Task (Core 0) ─────────────────────────────────────
+void audioTask(void* pvParam) {
+    for (;;) {
+        audioPlayer.loop();
+        volumeMgr.update();  // Callback übernimmt Volume-Weiterleitung
+        vTaskDelay(pdMS_TO_TICKS(1));
+    }
+}
+
+// ── Setup ───────────────────────────────────────────────────
+void setup() {
+    Serial.begin(SERIAL_BAUD);
+    delay(300);
+    Serial.printf("\n\n=== %s v%s ===\n", DEVICE_NAME, FW_VERSION);
+
+    // LED zuerst – Sofort-Feedback
+    ledMgr.begin();
+    ledMgr.setState(LedState::BOOT);
+
+    // Dateisystem mounten
+    if (!LittleFS.begin(true)) {
+        Serial.println("[FS] FEHLER: LittleFS konnte nicht gemountet werden!");
+        ledMgr.setState(LedState::ERROR);
+        return;
+    }
+    Serial.println("[FS] LittleFS OK");
+
+    // Display initialisieren (Stub wenn DISPLAY_ENABLED=false)
+    displayMgr.begin();
+
+    // Lautstärke-Poti
+    volumeMgr.begin();
+
+    // Sender laden
+    stationMgr.begin();
+
+    // Audio initialisieren
+    audioPlayer.begin();
+    audioPlayer.setVolume(volumeMgr.getVolume());
+
+    // Volume-Callback: feuert bei Poti UND Web-Änderung
+    volumeMgr.onVolumeChange([](uint8_t vol, uint8_t percent) {
+        audioPlayer.setVolume(vol);
+        displayMgr.showVolume(percent);
+        webMgr.broadcastStatus();
+        Serial.printf("[Vol] %d (%d%%)\n", vol, percent);
+    });
+    // Startup: gespeicherte Lautstärke sofort im Display anzeigen
+    displayMgr.showVolume(volumeMgr.getPercent());
+
+    // Callbacks verdrahten
+    audioPlayer.onStateChange([](PlayState state) {
+        switch (state) {
+            case PlayState::PLAYING:
+                ledMgr.setState(LedState::PLAYING);
+                displayMgr.setStreamReady(true);   // Renderfreigabe
+                break;
+            case PlayState::CONNECTING:
+                ledMgr.setState(LedState::BUFFERING);
+                displayMgr.setBitrate(0);          // Balken zurücksetzen
+                displayMgr.setStreamReady(false);  // Render sperren bis stabil
+                break;
+            case PlayState::STOPPED:
+                ledMgr.setState(LedState::STOPPED);
+                displayMgr.setBitrate(0);
+                displayMgr.setStreamReady(false);
+                break;
+            case PlayState::ERROR:
+                ledMgr.setState(LedState::ERROR);
+                displayMgr.setBitrate(0);
+                displayMgr.setStreamReady(false);
+                break;
+        }
+        webMgr.broadcastStatus();
+    });
+
+    audioPlayer.onStationName([](const String& name) {
+        displayMgr.showStation(name);
+        displayMgr.setChannel(stationMgr.getCurrentIndex());
+        webMgr.broadcastMeta(name, "");
+    });
+
+    audioPlayer.onMetaTitle([](const String& title) {
+        displayMgr.showMeta(title);
+        const String& station = audioPlayer.getStationName();
+        webMgr.broadcastMeta(station, title);
+    });
+
+    // Bitrate → Qualitätsbalken im Display + WebSocket-Update
+    audioPlayer.onBitrateChange([](uint32_t kbps) {
+        displayMgr.setBitrate(kbps);
+        webMgr.broadcastStatus();
+    });
+
+    // WiFi starten
+    wifiMgr.onStatusChange([](WiFiStatus s) {
+        switch (s) {
+            case WiFiStatus::CONNECTING:
+                ledMgr.setState(LedState::CONNECTING);
+                displayMgr.setWiFiConnected(false);
+                displayMgr.showAPInfo("", "", "");  // AP-Screen verlassen
+                break;
+            case WiFiStatus::CONNECTED: {
+                ledMgr.setState(LedState::STOPPED);
+                displayMgr.setWiFiConnected(true);
+                displayMgr.showAPInfo("", "", "");  // AP-Screen verlassen
+                webMgr.broadcastStatus();  // IP sofort per WebSocket senden
+                // Ersten Sender automatisch starten
+                const Station* first = stationMgr.getCurrent();
+                if (first) audioPlayer.play(*first);
+                displayMgr.showIP(wifiMgr.getIP());
+                break;
+            }
+            case WiFiStatus::AP_MODE:
+                ledMgr.setState(LedState::AP_MODE);
+                displayMgr.setWiFiConnected(false);
+                displayMgr.showAPInfo(AP_SSID, AP_PASSWORD, AP_IP);
+                break;
+            case WiFiStatus::DISCONNECTED:
+                ledMgr.setState(LedState::ERROR);
+                displayMgr.setWiFiConnected(false);
+                displayMgr.showAPInfo("", "", "");  // AP-Screen verlassen
+                break;
+        }
+    });
+    wifiMgr.begin();
+
+    // Webserver starten
+    webMgr.begin();
+
+    // Audio-Task auf Core 0 starten
+    xTaskCreatePinnedToCore(
+        audioTask,
+        "audioTask",
+        AUDIO_TASK_STACK,
+        nullptr,
+        AUDIO_TASK_PRIO,
+        nullptr,
+        AUDIO_TASK_CORE
+    );
+
+    Serial.println("[Main] Setup abgeschlossen");
+}
+
+// ── Main Loop (Core 1) ──────────────────────────────────────
+void loop() {
+    wifiMgr.loop();
+    ledMgr.loop();
+    displayMgr.loop();   // debounced SSD1351 render
+
+    // Reconnect wenn Audio-Error und WiFi verbunden
+    static uint32_t lastReconnect = 0;
+    if (wifiMgr.isConnected()
+        && audioPlayer.getState() == PlayState::ERROR
+        && millis() - lastReconnect > RECONNECT_DELAY_MS) {
+        lastReconnect = millis();
+        Serial.println("[Main] Audio-Reconnect...");
+        const Station* s = stationMgr.getCurrent();
+        if (s) audioPlayer.play(*s);
+    }
+
+    delay(10);
+}

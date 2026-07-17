@@ -1,0 +1,11 @@
+{
+  "stations": [
+    { "id": 1, "name": "Deutschlandfunk",         "url": "https://st01.sslstream.dlf.de/dlf/01/128/mp3/stream.mp3", "genre": "Info"    },
+    { "id": 2, "name": "Deutschlandfunk Kultur",  "url": "https://st01.sslstream.dlf.de/dlf/02/128/mp3/stream.mp3", "genre": "Kultur"  },
+    { "id": 3, "name": "Bayern 3",                "url": "https://dispatcher.rndfnk.com/br/br3/live/mp3/low",       "genre": "Pop"     },
+    { "id": 4, "name": "WDR 2",                   "url": "https://wdr-wdr2-aachenundregion.icecastssl.wdr.de/wdr/wdr2/aachenundregion/mp3/128/stream.mp3", "genre": "Pop" },
+    { "id": 5, "name": "Jazz Radio",              "url": "http://jazz-wr04.ice.infomaniak.ch/jazz-wr04-128.mp3",    "genre": "Jazz"    },
+    { "id": 6, "name": "SWR3",                    "url": "https://dispatcher.rndfnk.com/swr/swr3/live/mp3/128/stream.mp3", "genre": "Pop" }
+  ],
+  "current": 0
+}
