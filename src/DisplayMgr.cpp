@@ -23,6 +23,11 @@
 
 void DisplayMgr::begin() {
 #if DISPLAY_ENABLED
+    // Backlight einschalten (nur wenn Pin definiert)
+#if DISP_BL >= 0
+    pinMode(DISP_BL, OUTPUT);
+    digitalWrite(DISP_BL, HIGH);
+#endif
     SPI.begin(DISP_SCK, -1, DISP_MOSI, -1);  // Hardware-SPI, kein MISO
     _display.begin(20000000);                  // 20 MHz SPI-Takt
     _display.fillScreen(COL_BG);

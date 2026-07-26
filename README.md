@@ -4,7 +4,7 @@
 
 # iRadio – ESP32-S3 Internet Radio
 
-![Firmware](https://img.shields.io/badge/Firmware-v1.3.0-blue.png)
+![Firmware](https://img.shields.io/badge/Firmware-v2.1.0-blue.png)
 ![Platform](https://img.shields.io/badge/Platform-ESP32--S3-green.png)
 ![Framework](https://img.shields.io/badge/Framework-Arduino%20%7C%20PlatformIO-orange.png)
 ![License](https://img.shields.io/badge/License-MIT-yellow.png)
@@ -21,6 +21,8 @@ Internet-Radio auf Basis eines ESP32-S3-DevKitC-1 mit I²S-Verstärker, WS2812-L
 
 ### Aktuell unterstützt
 
+**Variante A – DevKit (MAX98357A)**
+
 | Bauteil | Details |
 |---|---|
 | Mikrocontroller | ESP32-S3-DevKitC-1 (8 MB Flash, kein PSRAM) |
@@ -29,6 +31,17 @@ Internet-Radio auf Basis eines ESP32-S3-DevKitC-1 mit I²S-Verstärker, WS2812-L
 | LED | WS2812 onboard (GPIO 48) |
 | Display | 1,5" RGB OLED SSD1351, 128×128 px, SPI |
 | Stromversorgung | 5 V / min. 1 A (USB-Netzteil empfohlen) |
+
+**Variante B – eigene iRadio-Platine (TAS5805M)**
+
+| Bauteil | Details |
+|---|---|
+| Mikrocontroller | ESP32-S3-DevKitC-1 (eingesteckt) |
+| Verstärker | TAS5805MPWPR (I²S + I²C, Class-D Stereo, 10–20 W / 4–8 Ω) |
+| Lautsprecher | 2× Stereo-Klemmen |
+| LED | WS2812 extern (J5) |
+| Display | 1,5" RGB OLED SSD1351, 128×128 px, SPI |
+| Stromversorgung | 12 V / 2 A (Barrel-Jack J8) |
 
 ### Geplant – dedizierte iRadio-Platine
 
@@ -41,7 +54,7 @@ Internet-Radio auf Basis eines ESP32-S3-DevKitC-1 mit I²S-Verstärker, WS2812-L
 
 > Die Platinen-Dateien (KiCad, Gerber, STEP) liegen unter `hardware/`.
 
-**Pinbelegung MAX98357A:**
+**Pinbelegung MAX98357A (Variante A):**
 
 | Signal | GPIO |
 |---|---|
@@ -50,7 +63,19 @@ Internet-Radio auf Basis eines ESP32-S3-DevKitC-1 mit I²S-Verstärker, WS2812-L
 | DIN | 16 |
 | SD (Shutdown) | 17 |
 
-**Pinbelegung SSD1351 (SPI):**
+**Pinbelegung TAS5805M (Variante B – eigene Platine):**
+
+| Signal | GPIO | Beschreibung |
+|---|---|---|
+| SCLK (BCLK) | 14 | I²S Bit-Clock |
+| LRCLK (WS) | 15 | I²S Word-Select |
+| SDIN (DIN) | 16 | I²S Daten |
+| PDN | 17 | Power-Down (LOW = aus) |
+| FAULT | 18 | Fault-Ausgang (LOW = Fehler) |
+| SDA | 8 | I²C Daten |
+| SCL | 9 | I²C Takt |
+
+**Pinbelegung SSD1351 (SPI) – Variante A (DevKit):**
 
 | Signal | GPIO | Beschreibung |
 |---|---|---|
@@ -59,6 +84,17 @@ Internet-Radio auf Basis eines ESP32-S3-DevKitC-1 mit I²S-Verstärker, WS2812-L
 | CS | 10 | Chip-Select |
 | DC | 13 | Data/Command |
 | RST | 18 | Reset |
+
+**Pinbelegung SSD1351 (SPI) – Variante B (eigene Platine):**
+
+| Signal | GPIO | Beschreibung |
+|---|---|---|
+| DIN (MOSI) | 11 | Daten |
+| CLK (SCK) | 12 | Takt |
+| CS | 10 | Chip-Select |
+| DC | 5 | Data/Command |
+| RES | 6 | Reset |
+| BL | 7 | Backlight |
 
 **USB-Ports am Board:**
 
@@ -309,7 +345,7 @@ Die Firmware-Version wird nach **Semantic Versioning (SemVer)** gepflegt.
 ### Wo ist die Version definiert?
 
 ```
-src/config.h  →  #define FW_VERSION  "1.3.0"
+src/config.h  →  #define FW_VERSION  "2.1.0"
 ```
 
 ### Versionsschema
@@ -336,6 +372,31 @@ src/config.h  →  #define FW_VERSION  "1.3.0"
 ---
 
 ## Changelog
+
+### v2.1.0
+- 3-Band Software-EQ (Bass / Mid / Treble, ±10 dB) für MAX98357A-Variante (`setEQ()` in AudioPlayer)
+- 15-Band Hardware-EQ für TAS5805M (Biquad-Filter, ±15 dB pro Band, Book 0xAA) mit `setHWEQ()`
+- Neue REST-Endpoints: `GET/POST /api/eq` (3-Band SW-EQ) und `GET/POST /api/eq15` (15-Band HW-EQ)
+- EQ-Steuerung in der Web-Oberfläche (Slider-UI für beide Varianten)
+- DebugLog-Modul (`src/DebugLog.cpp/h`): Ringpuffer für Debug-Ausgaben, abrufbar via `GET /api/debuglog`
+- Live-Debug-Seite unter `/debug` (Auto-Refresh, kein Serial-Monitor nötig)
+- TAS5805M: Startup-EQ-Bypass (`tas5805InitEQBypass`) verhindert Rauschen beim Hochfahren
+- TAS5805M: Periodische Re-Assertion der Registereinstellungen nach I²C-Assertion-Verlust
+
+### v2.0.1
+- Bugfix: TAS5805M I²C-Adresse korrigiert (0x2C → 0x2F) – der ADR/FAULT-Pin wird beim Power-Up als mehrstufiger analoger Adress-Wahlschalter (Spannungsteiler) gesampelt, nicht als einfaches High/Low; hartes GPIO-LOW auf `AMP_FAULT_PIN` ergibt in Kombination mit dem Board-Spannungsteiler Adresse 0x2F
+- Neues Web-Debug-Log (`/debug`, `GET /api/debuglog`) als Ersatz für unzuverlässigen Serial-Monitor bei USB-CDC-Re-Enumerierung
+- Register-Readback-Diagnose für TAS5805M (`tas5805ReadReg()`) zur Live-Prüfung von CTRL2/Fault-Registern
+
+### v2.0.0
+- TAS5805MPWPR-Unterstützung für eigene iRadio-Platine (`-DAMPLIFIER_TAS5805`)
+- Neues PlatformIO-Environment `esp32s3_tas5805` (+ OTA-Variante)
+- I²C-Initialisierungssequenz: PDN → Wire → Hi-Z → Play
+- Stereo-Betrieb (kein `forceMono()` mehr beim TAS5805M)
+- Display-Pins für eigene Platine: DC=IO5, RES=IO6, BL=IO7
+- Backlight-Pin (DISP_BL) in DisplayMgr aktiviert
+- `GET /api/status` liefert jetzt `"amplifier"` und `"version"`
+- Web-UI zeigt Verstärker-Typ und Firmware-Version im Header
 
 ### v1.3.0
 - OTA Filesystem-Update über Web-Interface (`POST /api/ota/fs`, LittleFS .bin)

@@ -5181,7 +5181,7 @@
 				)
 			)
 		)
-		(property "Value" "10K"
+		(property "Value" "10k"
 			(at 208.534 128.27 90)
 			(effects
 				(font
@@ -5248,7 +5248,7 @@
 				)
 			)
 		)
-		(property "Value" "10K"
+		(property "Value" "10k"
 			(at 162.814 128.27 90)
 			(effects
 				(font
@@ -5523,7 +5523,7 @@
 				)
 			)
 		)
-		(property "Value" "10K"
+		(property "Value" "10k"
 			(at 170.434 128.27 90)
 			(effects
 				(font
@@ -5863,7 +5863,7 @@
 				)
 			)
 		)
-		(property "Value" "4<k7"
+		(property "Value" "4k7"
 			(at 183.134 24.13 90)
 			(effects
 				(font
@@ -6390,7 +6390,7 @@
 				)
 			)
 		)
-		(property "Value" "10K"
+		(property "Value" "10k"
 			(at 178.054 128.27 90)
 			(effects
 				(font
@@ -6827,7 +6827,7 @@
 				)
 			)
 		)
-		(property "Value" "10K"
+		(property "Value" "10k"
 			(at 200.914 128.27 90)
 			(effects
 				(font
@@ -7291,7 +7291,7 @@
 				)
 			)
 		)
-		(property "Value" "10K"
+		(property "Value" "10k"
 			(at 193.294 128.27 90)
 			(effects
 				(font
@@ -7913,7 +7913,7 @@
 				)
 			)
 		)
-		(property "Value" "10K"
+		(property "Value" "10k"
 			(at 185.674 128.27 90)
 			(effects
 				(font
@@ -8047,7 +8047,7 @@
 				)
 			)
 		)
-		(property "Value" "4<k7"
+		(property "Value" "4k7"
 			(at 189.484 24.13 90)
 			(effects
 				(font

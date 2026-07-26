@@ -6,6 +6,7 @@
 #include <LittleFS.h>
 
 #include "config.h"
+#include "DebugLog.h"
 #include "LedMgr.h"
 #include "VolumeMgr.h"
 #include "StationMgr.h"
@@ -37,8 +38,15 @@ void audioTask(void* pvParam) {
 // ── Setup ───────────────────────────────────────────────────
 void setup() {
     Serial.begin(SERIAL_BAUD);
-    delay(300);
+    // Nativer USB-CDC braucht nach jedem Reset Zeit zur Re-Enumeration,
+    // sonst gehen die ersten Serial-Ausgaben verloren.
+    uint32_t serialWaitStart = millis();
+    while (!Serial && (millis() - serialWaitStart) < 3000) {
+        delay(10);
+    }
+    delay(1500);
     Serial.printf("\n\n=== %s v%s ===\n", DEVICE_NAME, FW_VERSION);
+    DebugLog::addf("=== %s v%s ===", DEVICE_NAME, FW_VERSION);
 
     // LED zuerst – Sofort-Feedback
     ledMgr.begin();
@@ -132,9 +140,6 @@ void setup() {
                 displayMgr.setWiFiConnected(true);
                 displayMgr.showAPInfo("", "", "");  // AP-Screen verlassen
                 webMgr.broadcastStatus();  // IP sofort per WebSocket senden
-                // Ersten Sender automatisch starten
-                const Station* first = stationMgr.getCurrent();
-                if (first) audioPlayer.play(*first);
                 displayMgr.showIP(wifiMgr.getIP());
                 break;
             }
@@ -167,6 +172,7 @@ void setup() {
     );
 
     Serial.println("[Main] Setup abgeschlossen");
+    DebugLog::add("[Main] Setup abgeschlossen");
 }
 
 // ── Main Loop (Core 1) ──────────────────────────────────────

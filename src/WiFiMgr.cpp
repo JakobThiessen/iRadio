@@ -68,7 +68,7 @@ void WiFiMgr::loop() {
             break;
 
         case WiFiStatus::AP_MODE:
-            // Im AP-Modus laufen lassen; kein automatischer Retry
+            _dns.processNextRequest();
             break;
     }
 }
@@ -115,6 +115,7 @@ void WiFiMgr::loadCredentials() {
 }
 
 void WiFiMgr::startSTA() {
+    _dns.stop();
     if (_keepAP) {
         // AP-Brücke: beide Modi gleichzeitig – AP bleibt aktiv für IP-Übermittlung
         WiFi.mode(WIFI_AP_STA);
@@ -140,6 +141,7 @@ void WiFiMgr::startAP() {
     subnet.fromString("255.255.255.0");
     WiFi.softAPConfig(apIP, gw, subnet);
     WiFi.softAP(AP_SSID, AP_PASSWORD);
+    _dns.start(53, "*", apIP);   // Alle DNS-Anfragen → AP-IP (Captive Portal)
     setStatus(WiFiStatus::AP_MODE);
     Serial.printf("[WiFi] AP gestartet: SSID='%s'  IP=%s\n", AP_SSID, AP_IP);
 }

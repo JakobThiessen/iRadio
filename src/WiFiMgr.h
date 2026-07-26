@@ -6,6 +6,7 @@
 #include <WiFi.h>
 #include <Preferences.h>
 #include <ESPmDNS.h>
+#include <DNSServer.h>
 #include "config.h"
 
 enum class WiFiStatus {
@@ -44,6 +45,7 @@ private:
     bool         _keepAP    = false;   // AP nach STA-Verbindung kurz offen halten
     uint32_t     _apOffTime = 0;       // Zeitpunkt zum AP-Abschalten (ms)
     Preferences  _prefs;
+    DNSServer    _dns;
 
     std::function<void(WiFiStatus)> _onStatusChange;
 

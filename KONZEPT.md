@@ -1,7 +1,11 @@
 # iRadio – Konzept & Architektur
 
-> ESP32-S3 Internetradio mit MAX98357A I2S-Verstärker, WS2812-LED, Potentiometer-Lautstärke,
+> ESP32-S3 Internetradio mit I²S-Verstärker, WS2812-LED, Potentiometer-Lautstärke,
 > AccessPoint-Konfiguration und modernem Web-Interface.
+>
+> **Zwei Hardware-Varianten über PlatformIO-Build-Flags:**
+> - `esp32s3` – MAX98357A (Mono, DevKit-Aufbau)
+> - `esp32s3_tas5805` – TAS5805M (Stereo, eigene iRadio-Platine)
 
 ---
 
@@ -10,8 +14,8 @@
 | Merkmal              | Beschreibung                                           |
 |----------------------|--------------------------------------------------------|
 | Mikrocontroller      | ESP32-S3 (Xtensa LX7 Dual-Core, 240 MHz)              |
-| Audio-Verstärker     | MAX98357A – I2S, Mono, 3 W / 4 Ω                      |
-| Lautsprecher         | 4 Ω, 3 W                                              |
+| Audio-Verstärker     | MAX98357A (Mono, DevKit) **oder** TAS5805M (Stereo, Platine) |
+| Lautsprecher         | 4 Ω / 3 W (DevKit) oder 2× 4–8 Ω / 10–20 W (Platine) |
 | Lautstärke           | Potentiometer → ADC1 (WiFi-sicher)                    |
 | Statusanzeige        | WS2812 RGB-LED (1× Pixel)                              |
 | Display              | 1,5" RGB OLED SSD1351, 128×128 px, SPI (Hardware-SPI)  |
@@ -24,6 +28,8 @@
 ## 2. Hardware
 
 ### 2.1 Blockdiagramm
+
+**Variante A – MAX98357A (DevKit)**
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -50,19 +56,60 @@
 └─────────────────────────────────────────────────────────────┘
 ```
 
-### 2.2 MAX98357A Pinbelegung
+**Variante B – TAS5805M (eigene Platine)**
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                         ESP32-S3                            │
+│                                                             │
+│  GPIO14 ──SCLK──┐                                          │
+│  GPIO15 ──LRCLK─┤──► TAS5805M ──► 2× LS (Stereo)          │
+│  GPIO16 ──SDIN──┘  (I²S)                                   │
+│  GPIO17 ──PDN───► (Power-Down, HIGH = aktiv)               │
+│  GPIO18 ◄──FAULT── (Fault-Ausgang, LOW = Fehler)           │
+│  GPIO8  ──SDA───┐                                          │
+│  GPIO9  ──SCL───┘──► TAS5805M (I²C 0x2C)                  │
+│                                                             │
+│  GPIO48 ────────► WS2812 RGB-LED extern (J5)               │
+│                                                             │
+│  GPIO4  ────────◄ Potentiometer (Wiper, ADC1_CH3)          │
+│                                                             │
+│  GPIO11 ──MOSI──┐                                          │
+│  GPIO12 ──SCK───┤                                          │
+│  GPIO10 ──CS────┤──► SSD1351 RGB OLED 128×128 (SPI)        │
+│  GPIO5  ──DC────┤                                          │
+│  GPIO6  ──RES───┤                                          │
+│  GPIO7  ──BL────┘                                          │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### 2.2 MAX98357A Pinbelegung (Variante A)
 
 | MAX98357A Pin | ESP32-S3 GPIO | Beschreibung           |
 |---------------|---------------|------------------------|
 | BCLK          | GPIO 14       | Bit-Clock              |
 | LRC / WS      | GPIO 15       | Left/Right Clock (WS)  |
-| DIN           | GPIO 16       | I2S Daten              |
+| DIN           | GPIO 16       | I²S Daten              |
 | SD            | GPIO 17       | Shutdown (HIGH = aktiv)|
 | GAIN          | GND           | 9 dB Gain              |
 | VDD           | 3.3 V         | Versorgung             |
 | GND           | GND           | Masse                  |
 
 > **Gain-Optionen:** GND = 9 dB | Float = 15 dB | 3.3V = 12 dB
+
+### 2.2b TAS5805M Pinbelegung (Variante B – eigene Platine)
+
+| TAS5805M Signal | ESP32-S3 GPIO | Beschreibung              |
+|-----------------|---------------|---------------------------|
+| SCLK            | GPIO 14       | I²S Bit-Clock             |
+| LRCLK           | GPIO 15       | I²S Word-Select           |
+| SDIN            | GPIO 16       | I²S Daten                 |
+| PDN             | GPIO 17       | Power-Down (LOW = aus)    |
+| ADR/FAULT       | GPIO 18       | Fault-Ausgang (LOW = Err) |
+| SDA             | GPIO 8        | I²C Daten (ADC1)          |
+| SCL             | GPIO 9        | I²C Takt (ADC1)           |
+
+> I²C-Adresse: 0x2C (ADR/FAULT-Strapping auf GND beim Start)
 
 ### 2.3 WS2812 RGB-LED
 

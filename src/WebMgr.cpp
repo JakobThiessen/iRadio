@@ -2,6 +2,8 @@
 //  WebMgr – Implementierung
 // ============================================================
 #include "WebMgr.h"
+#include "config.h"
+#include "DebugLog.h"
 #include <AsyncJson.h>
 
 void WebMgr::begin() {
@@ -29,6 +31,40 @@ void WebMgr::setupRoutes() {
     // ── GET /api/status ─────────────────────────────────────
     _server.on("/api/status", HTTP_GET, [this](AsyncWebServerRequest* req) {
         req->send(200, "application/json", buildStatusJson());
+    });
+
+    // ── GET /api/debuglog – Ringpuffer der letzten Debug-Meldungen ──
+    _server.on("/api/debuglog", HTTP_GET, [](AsyncWebServerRequest* req) {
+        req->send(200, "text/plain; charset=utf-8", DebugLog::getAll());
+    });
+
+    // ── GET /debug – einfache Live-Log-Seite (kein Serial-Monitor nötig) ──
+    _server.on("/debug", HTTP_GET, [](AsyncWebServerRequest* req) {
+        static const char page[] PROGMEM = R"HTML(<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>iRadio Debug-Log</title>
+<style>
+body{background:#111;color:#0f0;font-family:monospace;margin:0;padding:8px;}
+pre{white-space:pre-wrap;word-break:break-all;font-size:13px;line-height:1.4;}
+h3{color:#0ff;font-family:sans-serif;}
+</style></head><body>
+<h3>iRadio Debug-Log (Auto-Refresh 1s)</h3>
+<pre id="log">lade...</pre>
+<script>
+async function tick(){
+  try{
+    const r = await fetch('/api/debuglog');
+    const t = await r.text();
+    const el = document.getElementById('log');
+    const atBottom = (window.innerHeight + window.scrollY) >= document.body.offsetHeight - 40;
+    el.textContent = t;
+    if (atBottom) window.scrollTo(0, document.body.scrollHeight);
+  }catch(e){}
+}
+setInterval(tick, 1000);
+tick();
+</script>
+</body></html>)HTML";
+        req->send_P(200, "text/html; charset=utf-8", page);
     });
 
     // ── GET /api/stations ───────────────────────────────────
@@ -147,6 +183,67 @@ void WebMgr::setupRoutes() {
     );
     _server.addHandler(setVolume);
 
+    // ── GET /api/eq ─────────────────────────────────────────
+    _server.on("/api/eq", HTTP_GET, [this](AsyncWebServerRequest* req) {
+        JsonDocument doc;
+        doc["ok"]     = true;
+        doc["bass"]   = _audio.getEQBass();
+        doc["mid"]    = _audio.getEQMid();
+        doc["treble"] = _audio.getEQTreble();
+        String out;
+        serializeJson(doc, out);
+        req->send(200, "application/json", out);
+    });
+
+    // ── POST /api/eq ─────────────────────────────────────────
+    AsyncCallbackJsonWebHandler* setEQ = new AsyncCallbackJsonWebHandler(
+        "/api/eq",
+        [this](AsyncWebServerRequest* req, JsonVariant& json) {
+            int8_t bass   = (int8_t)(json["bass"]   | 0);
+            int8_t mid    = (int8_t)(json["mid"]    | 0);
+            int8_t treble = (int8_t)(json["treble"] | 0);
+            _audio.setEQ(bass, mid, treble);
+            req->send(200, "application/json", "{\"ok\":true}");
+        }
+    );
+    _server.addHandler(setEQ);
+
+    // ── GET /api/eq15 (15-Band Hardware-EQ) ─────────────────
+    _server.on("/api/eq15", HTTP_GET, [this](AsyncWebServerRequest* req) {
+        JsonDocument doc;
+        doc["ok"] = true;
+        JsonArray arr = doc["gains"].to<JsonArray>();
+        for (uint8_t i = 0; i < 15; i++)
+#ifdef AMPLIFIER_TAS5805
+            arr.add(_audio.getHWEQGain(i));
+#else
+            arr.add(0);
+#endif
+        String out;
+        serializeJson(doc, out);
+        req->send(200, "application/json", out);
+    });
+
+    // ── POST /api/eq15 (15-Band Hardware-EQ setzen) ──────────
+    AsyncCallbackJsonWebHandler* setEQ15 = new AsyncCallbackJsonWebHandler(
+        "/api/eq15",
+        [this](AsyncWebServerRequest* req, JsonVariant& json) {
+            JsonArray arr = json["gains"].as<JsonArray>();
+            if (!arr || arr.size() < 15) {
+                req->send(400, "application/json", "{\"ok\":false}");
+                return;
+            }
+            int8_t gains[15];
+            for (uint8_t i = 0; i < 15; i++)
+                gains[i] = (int8_t)constrain((int)(arr[i] | 0), -15, 15);
+#ifdef AMPLIFIER_TAS5805
+            _audio.setHWEQ(gains);
+#endif
+            req->send(200, "application/json", "{\"ok\":true}");
+        }
+    );
+    _server.addHandler(setEQ15);
+
     // ── POST /api/wifi ──────────────────────────────────────
     AsyncCallbackJsonWebHandler* setWifi = new AsyncCallbackJsonWebHandler(
         "/api/wifi",
@@ -251,6 +348,16 @@ void WebMgr::setupRoutes() {
         }
     );
 
+    // ── Captive Portal (Android / iOS / Windows automatischer Browser-Popup) ──
+    auto captiveRedirect = [this](AsyncWebServerRequest* req) {
+        req->redirect("http://" + _wifi.getIP() + "/");
+    };
+    _server.on("/generate_204",          HTTP_GET, captiveRedirect); // Android
+    _server.on("/hotspot-detect.html",   HTTP_GET, captiveRedirect); // iOS / macOS
+    _server.on("/connecttest.txt",       HTTP_GET, captiveRedirect); // Windows
+    _server.on("/redirect",              HTTP_GET, captiveRedirect); // Android alt
+    _server.on("/canonical.html",        HTTP_GET, captiveRedirect); // Firefox
+
     // ── Statische Dateien aus LittleFS (muss zuletzt stehen!) ─
     _server.serveStatic("/", LittleFS, "/")
            .setDefaultFile("index.html")
@@ -317,6 +424,12 @@ void WebMgr::broadcastMeta(const String& station, const String& title) {
 String WebMgr::buildStatusJson() const {
     JsonDocument doc;
     doc["type"]    = "status";
+    doc["version"] = FW_VERSION;
+#ifdef AMPLIFIER_TAS5805
+    doc["amplifier"] = "TAS5805M";
+#else
+    doc["amplifier"] = "MAX98357A";
+#endif
     doc["playing"] = _audio.isPlaying();
     doc["volume"]  = _audio.getVolume();
     doc["volPct"]  = _volume.getPercent();
@@ -338,5 +451,10 @@ String WebMgr::buildStatusJson() const {
 }
 
 void WebMgr::handleNotFound(AsyncWebServerRequest* req) {
+    if (_wifi.isAPMode()) {
+        // Im AP-Modus: alle unbekannten Anfragen → Hauptseite (Captive Portal)
+        req->redirect("http://" + _wifi.getIP() + "/");
+        return;
+    }
     req->send(404, "text/plain", "Nicht gefunden");
 }
