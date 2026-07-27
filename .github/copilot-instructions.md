@@ -6,12 +6,12 @@ Diese Datei wird bei jeder Copilot-Interaktion im iRadio-Workspace automatisch g
 
 ## Projektüberblick
 
-**iRadio** ist ein ESP32-S3-basiertes Internetradio mit:
-- **Audio:** MAX98357A I²S-Verstärker (Mono, 3 W / 4 Ω)
-- **LED:** WS2812 RGB onboard (GPIO 48)
+**iRadio** ist ein ESP32-S3-basiertes Internetradio (eigene Platine) mit:
+- **Audio:** TAS5805MPWPR I²S/I²C-Verstärker (Class-D Stereo, 10–20 W / 4–8 Ω), 15-Band Hardware-EQ
+- **LED:** WS2812 RGB extern (J5)
 - **Display:** 1,5" RGB OLED SSD1351, 128×128 px, Hardware-SPI
 - **Lautstärke:** Potentiometer an ADC1 (GPIO 4) oder Web-Steuerung
-- **Web-Interface:** ESPAsyncWebServer + WebSocket, selbst gehostet via LittleFS
+- **Web-Interface:** ESPAsyncWebServer + WebSocket, selbst gehostet via LittleFS, Bottom-Tabbar (Home/Expert/Settings/Info), inkl. Offline-Demo-Modus
 - **Framework:** Arduino via PlatformIO, ESP-IDF unter der Haube
 
 ---
@@ -28,15 +28,17 @@ iRadio/
 ├── src/
 │   ├── config.h            ← Firmware-Version + alle Pin/Konstanten-Definitionen
 │   ├── main.cpp            ← Setup, Loop, FreeRTOS-Task, Callback-Verkabelung
-│   ├── AudioPlayer.cpp/h   ← ESP32-audioI2S Wrapper, Callbacks, Reconnect
+│   ├── AudioPlayer.cpp/h   ← ESP32-audioI2S Wrapper, TAS5805M-Steuerung, 15-Band-HW-EQ
+│   ├── DebugLog.cpp/h      ← Ringpuffer-Debug-Log (/debug), NVS-Enable/Disable
 │   ├── DisplayMgr.cpp/h    ← SSD1351 Rendering, Teilrender, Debounce
+│   ├── EQProfileMgr.cpp/h  ← Eigene 15-Band-EQ-Profile (LittleFS JSON), CRUD
 │   ├── LedMgr.cpp/h        ← WS2812 Zustandsautomat via FastLED
 │   ├── StationMgr.cpp/h    ← Senderliste (LittleFS JSON), CRUD
 │   ├── VolumeMgr.cpp/h     ← ADC-Lautstärke, Moving-Average, NVS
 │   ├── WebMgr.cpp/h        ← REST-API, WebSocket, Datei-Serving
 │   ├── WiFiMgr.cpp/h       ← STA/AP-Modus, mDNS, Credentials (NVS)
 └── data/
-    ├── index.html          ← Web-UI (Dark Theme, Glassmorphism)
+    ├── index.html          ← Web-UI (Bottom-Tabbar Home/Expert/Settings/Info, Offline-Demo-Modus)
     ├── index.html.gz       ← Komprimierte Version (bevorzugt ausgeliefert)
     └── stations.json       ← Senderliste
 ```
@@ -93,7 +95,7 @@ Sie wird bei Boot auf dem Serial-Monitor ausgegeben und kann über die REST-API 
 |---|---|
 | **Kein ADC2 (GPIO 11–20) wenn WiFi aktiv** | ADC2 ist intern mit dem WiFi-Subsystem verschränkt |
 | **Audio auf Core 0** | Isoliert den I2S-Stream von WiFi-Interrupts auf Core 1 |
-| **I2S-Pegel: 3,3 V** | MAX98357A akzeptiert 3,3 V I2S direkt, kein Pegelwandler |
+| **I2S-Pegel: 3,3 V** | TAS5805M akzeptiert 3,3 V I2S direkt, kein Pegelwandler |
 | **LittleFS statt SPIFFS** | SPIFFS ist deprecated; LittleFS für Web-Assets und JSON |
 | **Upload: nativer USB (COM7)** | Nur der native USB-Port des ESP32-S3 unterstützt esptool-Upload |
 
@@ -150,9 +152,21 @@ $gz.Close()
 | GET | `/api/prev` | Vorheriger Sender |
 | GET | `/api/stop` | Stream stoppen |
 | POST | `/api/stations` | Sender hinzufügen (JSON-Body: name, url, genre) |
+| POST | `/api/stations/update` | Sender bearbeiten |
 | DELETE | `/api/stations/{id}` | Sender löschen |
 | POST | `/api/wifi` | WLAN-Credentials setzen |
+| POST | `/api/wifi/reset` | AP-Reset (WLAN-Daten löschen) |
 | POST | `/api/volume` | Lautstärke setzen (0–21) |
+| GET/POST | `/api/eq15` | 15-Band Hardware-EQ (±15 dB, TAS5805M) |
+| GET | `/api/eq/profiles` | Eigene EQ-Profile auflisten |
+| POST | `/api/eq/profiles` | EQ-Profil speichern |
+| POST | `/api/eq/profiles/update` | EQ-Profil bearbeiten |
+| DELETE | `/api/eq/profiles/{id}` | EQ-Profil löschen |
+| GET/POST | `/api/debug/enabled` | Debug-Logging an/aus (NVS-persistiert) |
+| GET | `/api/export` | Backup (Sender, EQ, Debug-Status) als JSON |
+| POST | `/api/import` | Backup wiederherstellen |
+| POST | `/api/ota` | Firmware-Update (OTA) |
+| POST | `/api/ota/fs` | Filesystem-Update (OTA) |
 
 WebSocket: `ws://iradio.local/ws` – sendet JSON bei Statusänderungen.
 

@@ -10,6 +10,7 @@
 #include <Update.h>
 #include "config.h"
 #include "StationMgr.h"
+#include "EQProfileMgr.h"
 #include "AudioPlayer.h"
 #include "WiFiMgr.h"
 #include "VolumeMgr.h"
@@ -17,9 +18,10 @@
 class WebMgr {
 public:
     WebMgr(StationMgr& stations, AudioPlayer& audio,
-           WiFiMgr& wifi, VolumeMgr& volume)
+           WiFiMgr& wifi, VolumeMgr& volume, EQProfileMgr& eqProfiles)
         : _stations(stations), _audio(audio),
-          _wifi(wifi), _volume(volume), _server(80), _ws("/ws") {}
+          _wifi(wifi), _volume(volume), _eqProfiles(eqProfiles),
+          _server(80), _ws("/ws") {}
 
     void begin();
 
@@ -32,6 +34,7 @@ private:
     AudioPlayer&    _audio;
     WiFiMgr&        _wifi;
     VolumeMgr&      _volume;
+    EQProfileMgr&   _eqProfiles;
 
     AsyncWebServer  _server;
     AsyncWebSocket  _ws;
@@ -41,4 +44,5 @@ private:
     void handleNotFound(AsyncWebServerRequest* req);
 
     String buildStatusJson() const;
+    String buildExportJson() const;
 };

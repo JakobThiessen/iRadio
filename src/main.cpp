@@ -1,6 +1,6 @@
 // ============================================================
 //  iRadio – main.cpp
-//  ESP32-S3 + MAX98357A + WS2812 + Potentiometer
+//  ESP32-S3 + TAS5805M + WS2812 + Potentiometer
 // ============================================================
 #include <Arduino.h>
 #include <LittleFS.h>
@@ -10,21 +10,23 @@
 #include "LedMgr.h"
 #include "VolumeMgr.h"
 #include "StationMgr.h"
+#include "EQProfileMgr.h"
 #include "AudioPlayer.h"
 #include "WiFiMgr.h"
 #include "WebMgr.h"
 #include "DisplayMgr.h"
 
 // ── Globale Objekte ─────────────────────────────────────────
-LedMgr      ledMgr;
-VolumeMgr   volumeMgr;
-StationMgr  stationMgr;
-AudioPlayer audioPlayer;
-WiFiMgr     wifiMgr;
-DisplayMgr  displayMgr;
+LedMgr       ledMgr;
+VolumeMgr    volumeMgr;
+StationMgr   stationMgr;
+EQProfileMgr eqProfileMgr;
+AudioPlayer  audioPlayer;
+WiFiMgr      wifiMgr;
+DisplayMgr   displayMgr;
 
 // WebMgr benötigt Referenzen auf andere Manager
-WebMgr webMgr(stationMgr, audioPlayer, wifiMgr, volumeMgr);
+WebMgr webMgr(stationMgr, audioPlayer, wifiMgr, volumeMgr, eqProfileMgr);
 
 // ── Audio-Task (Core 0) ─────────────────────────────────────
 void audioTask(void* pvParam) {
@@ -46,6 +48,7 @@ void setup() {
     }
     delay(1500);
     Serial.printf("\n\n=== %s v%s ===\n", DEVICE_NAME, FW_VERSION);
+    DebugLog::begin();   // persistierten Enable-Zustand aus NVS laden
     DebugLog::addf("=== %s v%s ===", DEVICE_NAME, FW_VERSION);
 
     // LED zuerst – Sofort-Feedback
@@ -68,6 +71,9 @@ void setup() {
 
     // Sender laden
     stationMgr.begin();
+
+    // Benutzerdefinierte EQ-Profile laden
+    eqProfileMgr.begin();
 
     // Audio initialisieren
     audioPlayer.begin();

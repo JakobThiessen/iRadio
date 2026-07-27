@@ -3,9 +3,9 @@
 > ESP32-S3 Internetradio mit I²S-Verstärker, WS2812-LED, Potentiometer-Lautstärke,
 > AccessPoint-Konfiguration und modernem Web-Interface.
 >
-> **Zwei Hardware-Varianten über PlatformIO-Build-Flags:**
-> - `esp32s3` – MAX98357A (Mono, DevKit-Aufbau)
-> - `esp32s3_tas5805` – TAS5805M (Stereo, eigene iRadio-Platine)
+> **Ab v3.0.0 ausschließlich für die eigene iRadio-Platine mit TAS5805MPWPR** – der frühere
+> MAX98357A-DevKit-Pfad (Environment `esp32s3` alter Zählung) wurde vollständig entfernt.
+> PlatformIO-Environments: `esp32s3` (Standard) und `esp32s3_ota` (OTA-Variante).
 
 ---
 
@@ -14,14 +14,14 @@
 | Merkmal              | Beschreibung                                           |
 |----------------------|--------------------------------------------------------|
 | Mikrocontroller      | ESP32-S3 (Xtensa LX7 Dual-Core, 240 MHz)              |
-| Audio-Verstärker     | MAX98357A (Mono, DevKit) **oder** TAS5805M (Stereo, Platine) |
-| Lautsprecher         | 4 Ω / 3 W (DevKit) oder 2× 4–8 Ω / 10–20 W (Platine) |
+| Audio-Verstärker     | TAS5805MPWPR (Stereo, Class-D, I²S + I²C)             |
+| Lautsprecher         | 2× 4–8 Ω / 10–20 W (eigene Platine)                   |
 | Lautstärke           | Potentiometer → ADC1 (WiFi-sicher)                    |
 | Statusanzeige        | WS2812 RGB-LED (1× Pixel)                              |
 | Display              | 1,5" RGB OLED SSD1351, 128×128 px, SPI (Hardware-SPI)  |
 | Konfiguration        | AccessPoint + Webinterface, Fallback-AP                |
 | Firmware             | Arduino Framework via PlatformIO                       |
-| Dateisystem          | LittleFS (Senderliste, Web-Assets)                     |
+| Dateisystem          | LittleFS (Senderliste, EQ-Profile, Web-Assets)         |
 
 ---
 
@@ -29,34 +29,7 @@
 
 ### 2.1 Blockdiagramm
 
-**Variante A – MAX98357A (DevKit)**
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                         ESP32-S3                            │
-│                                                             │
-│  GPIO14 ──BCLK──┐                                          │
-│  GPIO15 ──LRC───┤──► MAX98357A ──► 4Ω/3W Lautsprecher     │
-│  GPIO16 ──DOUT──┘                                          │
-│  GPIO17 ──SD────► (AMP Enable, aktiv HIGH)                  │
-│                                                             │
-│  GPIO48 ────────► WS2812 RGB-LED (DIN)                      │
-│                                                             │
-│  GPIO4  ────────◄ Potentiometer (Wiper, ADC1_CH3)          │
-│  3.3V ──────────► Potentiometer (VCC)                       │
-│  GND ───────────► Potentiometer (GND)                       │
-│                                                             │
-│  GPIO11 ──MOSI──┐                                          │
-│  GPIO12 ──SCK───┤                                          │
-│  GPIO10 ──CS────┤──► SSD1351 RGB OLED 128×128 (SPI)        │
-│  GPIO13 ──DC────┤                                          │
-│  GPIO18 ──RST───┘                                          │
-│                                                             │
-│  GPIO0  ────────◄ BOOT/Reset-Taster (optional)             │
-└─────────────────────────────────────────────────────────────┘
-```
-
-**Variante B – TAS5805M (eigene Platine)**
+**TAS5805M (eigene Platine)**
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -68,7 +41,7 @@
 │  GPIO17 ──PDN───► (Power-Down, HIGH = aktiv)               │
 │  GPIO18 ◄──FAULT── (Fault-Ausgang, LOW = Fehler)           │
 │  GPIO8  ──SDA───┐                                          │
-│  GPIO9  ──SCL───┘──► TAS5805M (I²C 0x2C)                  │
+│  GPIO9  ──SCL───┘──► TAS5805M (I²C 0x2F)                  │
 │                                                             │
 │  GPIO48 ────────► WS2812 RGB-LED extern (J5)               │
 │                                                             │
@@ -83,21 +56,7 @@
 └─────────────────────────────────────────────────────────────┘
 ```
 
-### 2.2 MAX98357A Pinbelegung (Variante A)
-
-| MAX98357A Pin | ESP32-S3 GPIO | Beschreibung           |
-|---------------|---------------|------------------------|
-| BCLK          | GPIO 14       | Bit-Clock              |
-| LRC / WS      | GPIO 15       | Left/Right Clock (WS)  |
-| DIN           | GPIO 16       | I²S Daten              |
-| SD            | GPIO 17       | Shutdown (HIGH = aktiv)|
-| GAIN          | GND           | 9 dB Gain              |
-| VDD           | 3.3 V         | Versorgung             |
-| GND           | GND           | Masse                  |
-
-> **Gain-Optionen:** GND = 9 dB | Float = 15 dB | 3.3V = 12 dB
-
-### 2.2b TAS5805M Pinbelegung (Variante B – eigene Platine)
+### 2.2 TAS5805M Pinbelegung (eigene Platine)
 
 | TAS5805M Signal | ESP32-S3 GPIO | Beschreibung              |
 |-----------------|---------------|---------------------------|
@@ -109,7 +68,8 @@
 | SDA             | GPIO 8        | I²C Daten (ADC1)          |
 | SCL             | GPIO 9        | I²C Takt (ADC1)           |
 
-> I²C-Adresse: 0x2C (ADR/FAULT-Strapping auf GND beim Start)
+> I²C-Adresse: 0x2F (ADR/FAULT wird beim Power-Up als mehrstufiger Spannungsteiler-Wahlschalter
+> gesampelt; siehe Changelog v2.0.1 für Details zur Adress-Korrektur von 0x2C auf 0x2F).
 
 ### 2.3 WS2812 RGB-LED
 
@@ -426,16 +386,20 @@ Diese Daten werden per WebSocket an verbundene Browser gesendet.
 | GPIO | Funktion          | Richtung | Anmerkung                          |
 |------|-------------------|----------|------------------------------------|
 | 4    | Potentiometer     | IN (ADC) | ADC1_CH3 – WiFi-sicher             |
+| 8    | I2C SDA           | I/O      | TAS5805M Steuerung                 |
+| 9    | I2C SCL           | OUT      | TAS5805M Steuerung                 |
 | 10   | Display CS        | OUT      | SSD1351 SPI Chip-Select            |
 | 11   | Display MOSI      | OUT      | SSD1351 SPI Daten (DIN)            |
 | 12   | Display SCK       | OUT      | SSD1351 SPI Takt (CLK)             |
-| 13   | Display DC        | OUT      | SSD1351 Data/Command               |
-| 14   | I2S BCLK          | OUT      | MAX98357A                          |
-| 15   | I2S LRC/WS        | OUT      | MAX98357A                          |
-| 16   | I2S DOUT          | OUT      | MAX98357A                          |
-| 17   | AMP Shutdown      | OUT      | HIGH = aktiv                       |
-| 18   | Display RST       | OUT      | SSD1351 Reset                      |
-| 48   | WS2812 LED        | OUT      | Onboard LED DevKitC-1              |
+| 5    | Display DC        | OUT      | SSD1351 Data/Command               |
+| 6    | Display RES       | OUT      | SSD1351 Reset                      |
+| 7    | Display BL        | OUT      | SSD1351 Backlight                  |
+| 14   | I2S SCLK/BCLK     | OUT      | TAS5805M                           |
+| 15   | I2S LRCLK/WS      | OUT      | TAS5805M                           |
+| 16   | I2S SDIN/DOUT     | OUT      | TAS5805M                           |
+| 17   | AMP PDN           | OUT      | Power-Down (HIGH = aktiv)          |
+| 18   | AMP FAULT         | IN       | Fault-Ausgang (LOW = Fehler)       |
+| 48   | WS2812 LED        | OUT      | Extern (J5)                        |
 | 0    | BOOT-Taster       | IN       | Reset/Config optional              |
 
 ---

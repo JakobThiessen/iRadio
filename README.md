@@ -4,35 +4,21 @@
 
 # iRadio – ESP32-S3 Internet Radio
 
-![Firmware](https://img.shields.io/badge/Firmware-v2.1.0-blue.png)
+![Firmware](https://img.shields.io/badge/Firmware-v3.0.0-blue.png)
 ![Platform](https://img.shields.io/badge/Platform-ESP32--S3-green.png)
 ![Framework](https://img.shields.io/badge/Framework-Arduino%20%7C%20PlatformIO-orange.png)
 ![License](https://img.shields.io/badge/License-MIT-yellow.png)
 
 Internet-Radio auf Basis eines ESP32-S3-DevKitC-1 mit I²S-Verstärker, WS2812-LED und moderner Web-Oberfläche.
 
-> **Hinweis:** Die eigene Platine ist bereits für den **TAS5805MPWPR** (Class-D Stereo, 10–20 W / 4–8 Ω, I²C-Steuerung) vorbereitet.
-> Das Projekt wird so erweitert, dass **beide I²S-Treiber** unterstützt werden – der einfache **MAX98357A** (Mono, kein I²C) für DevKit-Aufbauten
-> sowie der **TAS5805M** (Stereo, I²C-Konfiguration) für die dedizierte Platine.
+> **Hinweis:** Seit v3.0.0 unterstützt die Firmware ausschließlich die dedizierte **iRadio-Platine** mit **TAS5805MPWPR**
+> (Class-D Stereo, 10–20 W / 4–8 Ω, I²C-Steuerung). Der frühere MAX98357A-DevKit-Pfad wurde vollständig entfernt.
 
 ---
 
 ## Hardware
 
-### Aktuell unterstützt
-
-**Variante A – DevKit (MAX98357A)**
-
-| Bauteil | Details |
-|---|---|
-| Mikrocontroller | ESP32-S3-DevKitC-1 (8 MB Flash, kein PSRAM) |
-| Verstärker | MAX98357A (I²S, Mono, GAIN-Pin floating = 9 dB) |
-| Lautsprecher | 3 W / 4 Ω |
-| LED | WS2812 onboard (GPIO 48) |
-| Display | 1,5" RGB OLED SSD1351, 128×128 px, SPI |
-| Stromversorgung | 5 V / min. 1 A (USB-Netzteil empfohlen) |
-
-**Variante B – eigene iRadio-Platine (TAS5805M)**
+### Aktuell unterstützt – eigene iRadio-Platine (TAS5805M)
 
 | Bauteil | Details |
 |---|---|
@@ -43,27 +29,9 @@ Internet-Radio auf Basis eines ESP32-S3-DevKitC-1 mit I²S-Verstärker, WS2812-L
 | Display | 1,5" RGB OLED SSD1351, 128×128 px, SPI |
 | Stromversorgung | 12 V / 2 A (Barrel-Jack J8) |
 
-### Geplant – dedizierte iRadio-Platine
-
-| Bauteil | Details |
-|---|---|
-| Verstärker | **TAS5805MPWPR** – Class-D, Stereo, 10–20 W / 4–8 Ω, I²C-Steuerung |
-| Stromversorgung | 12 V / 2 A (Barrel-Jack) |
-| Lautsprecher | 2× Stereo-Klemmen (LS+/LS−) |
-| Sonstiges | Display (SPI + I²C), WS2812-Anschluss, Potentiometer-Anschluss |
-
 > Die Platinen-Dateien (KiCad, Gerber, STEP) liegen unter `hardware/`.
 
-**Pinbelegung MAX98357A (Variante A):**
-
-| Signal | GPIO |
-|---|---|
-| BCLK | 14 |
-| LRC (WS) | 15 |
-| DIN | 16 |
-| SD (Shutdown) | 17 |
-
-**Pinbelegung TAS5805M (Variante B – eigene Platine):**
+**Pinbelegung TAS5805M (eigene Platine):**
 
 | Signal | GPIO | Beschreibung |
 |---|---|---|
@@ -75,17 +43,7 @@ Internet-Radio auf Basis eines ESP32-S3-DevKitC-1 mit I²S-Verstärker, WS2812-L
 | SDA | 8 | I²C Daten |
 | SCL | 9 | I²C Takt |
 
-**Pinbelegung SSD1351 (SPI) – Variante A (DevKit):**
-
-| Signal | GPIO | Beschreibung |
-|---|---|---|
-| DIN (MOSI) | 11 | Daten |
-| CLK (SCK) | 12 | Takt |
-| CS | 10 | Chip-Select |
-| DC | 13 | Data/Command |
-| RST | 18 | Reset |
-
-**Pinbelegung SSD1351 (SPI) – Variante B (eigene Platine):**
+**Pinbelegung SSD1351 (SPI) – eigene Platine:**
 
 | Signal | GPIO | Beschreibung |
 |---|---|---|
@@ -345,7 +303,7 @@ Die Firmware-Version wird nach **Semantic Versioning (SemVer)** gepflegt.
 ### Wo ist die Version definiert?
 
 ```
-src/config.h  →  #define FW_VERSION  "2.1.0"
+src/config.h  →  #define FW_VERSION  "3.0.0"
 ```
 
 ### Versionsschema
@@ -372,6 +330,16 @@ src/config.h  →  #define FW_VERSION  "2.1.0"
 ---
 
 ## Changelog
+
+### v3.0.0
+- **Breaking:** MAX98357A-Unterstützung vollständig entfernt – Firmware ist jetzt ausschließlich für die TAS5805M-Platine
+- 3-Band Software-EQ (`setEQ()`, war MAX98357A-spezifisch) entfernt – nur noch 15-Band Hardware-EQ (`GET/POST /api/eq15`)
+- Neues `EQProfileMgr`-Modul: eigene, benannte 15-Band-EQ-Profile speicherbar/editierbar/löschbar (`/api/eq/profiles*`), zusätzlich zu den Genre-Presets
+- Debug-Logging über die Web-Oberfläche an-/abschaltbar, persistiert in NVS (`GET/POST /api/debug/enabled`)
+- Neue Export-/Import-Funktion: Sender, EQ-Profile, EQ-Einstellung und Debug-Status als JSON-Datei sichern/wiederherstellen (`GET /api/export`, `POST /api/import`) – WLAN-Passwort wird aus Sicherheitsgründen nie exportiert
+- Web-Interface komplett neu gestaltet: responsive Bottom-Tabbar mit **Home**, **Expert**, **Settings** und **Info**
+- Neuer Offline-Demo-Modus in `data/index.html`: beim Öffnen per `file://` simuliert die Seite das komplette Backend, sodass die UI ohne angeschlossenes Gerät im Browser getestet werden kann
+- PlatformIO-Environments bereinigt: nur noch `esp32s3` (Standard, TAS5805-only) und `esp32s3_ota`
 
 ### v2.1.0
 - 3-Band Software-EQ (Bass / Mid / Treble, ±10 dB) für MAX98357A-Variante (`setEQ()` in AudioPlayer)

@@ -9,7 +9,6 @@ AudioPlayer* AudioPlayer::instance = nullptr;
 // ============================================================
 //  TAS5805M – I²C-Hilfsfunktionen
 // ============================================================
-#ifdef AMPLIFIER_TAS5805
 
 void AudioPlayer::tas5805WriteReg(uint8_t reg, uint8_t val) {
     Wire.beginTransmission(TAS5805_I2C_ADDR);
@@ -252,8 +251,6 @@ void AudioPlayer::tas5805ApplyHWEQ(float sampleRate) {
     if (wasPlaying) tas5805WriteReg(0x03, 0x03);   // Play
 }
 
-#endif  // AMPLIFIER_TAS5805
-
 // ============================================================
 //  begin / loop / play / stop
 // ============================================================
@@ -261,7 +258,6 @@ void AudioPlayer::tas5805ApplyHWEQ(float sampleRate) {
 void AudioPlayer::begin() {
     instance = this;
 
-#ifdef AMPLIFIER_TAS5805
     tas5805Begin();
     _audio.setPinout(I2S_BCLK, I2S_LRC, I2S_DOUT);
     // Stereo – kein forceMono()
@@ -292,32 +288,6 @@ void AudioPlayer::begin() {
         _hwEQGains[0], _hwEQGains[1], _hwEQGains[2],  _hwEQGains[3],  _hwEQGains[4],
         _hwEQGains[5], _hwEQGains[6], _hwEQGains[7],  _hwEQGains[8],  _hwEQGains[9],
         _hwEQGains[10],_hwEQGains[11],_hwEQGains[12], _hwEQGains[13], _hwEQGains[14]);
-#else
-    // MAX98357A – Verstärker deaktiviert bis Stream läuft
-    pinMode(AMP_SD_PIN, OUTPUT);
-    digitalWrite(AMP_SD_PIN, LOW);
-
-    _audio.setPinout(I2S_BCLK, I2S_LRC, I2S_DOUT);
-    _audio.forceMono(true);   // Stereo-Stream auf Mono mischen (MAX98357A ist Mono)
-#endif
-
-    // SW-EQ aus NVS laden (nur für MAX98357A relevant)
-    {
-        Preferences prefs;
-        prefs.begin(NVS_NAMESPACE, true);
-#ifdef AMPLIFIER_TAS5805
-        _eqBass   = 0; _eqMid = 0; _eqTreble = 0;  // HW-EQ übernimmt – SW-EQ ungenutzt
-#else
-        _eqBass   = prefs.getChar(NVS_EQ_BASS,  -3);  // MAX98357A: Bass leicht kürzen
-        _eqMid    = prefs.getChar(NVS_EQ_MID,    0);
-        _eqTreble = prefs.getChar(NVS_EQ_TREBLE, 0);
-#endif
-        prefs.end();
-    }
-    _audio.setTone(_eqBass, _eqMid, _eqTreble);
-#ifndef AMPLIFIER_TAS5805
-    DebugLog::addf("[SW-EQ] Geladen: Bass=%d Mid=%d Treble=%d", _eqBass, _eqMid, _eqTreble);
-#endif
 
     _audio.setVolume(_volume);
     Serial.println("[Audio] I²S initialisiert");
@@ -326,7 +296,6 @@ void AudioPlayer::begin() {
 void AudioPlayer::loop() {
     _audio.loop();
 
-#ifdef AMPLIFIER_TAS5805
     // Periodische Re-Assertion des Play-Modus:
     // Fällt der TAS5805M durch SAIF-Timeout in Hi-Z, wird er spätestens
     // alle 5 Sekunden wieder auf Play gesetzt (solange State == PLAYING).
@@ -341,7 +310,6 @@ void AudioPlayer::loop() {
             _tas5805LastAssert = now;
         }
     }
-#endif
 }
 
 void AudioPlayer::play(const Station& station) {
@@ -362,11 +330,7 @@ void AudioPlayer::play(const String& url) {
 
 void AudioPlayer::stop() {
     _audio.stopSong();
-#ifdef AMPLIFIER_TAS5805
     tas5805SetPlay(false);
-#else
-    digitalWrite(AMP_SD_PIN, LOW);
-#endif
     if (_bitrate != 0) {
         _bitrate = 0;
         if (_onBitrate) _onBitrate(0);
@@ -380,23 +344,6 @@ void AudioPlayer::setVolume(uint8_t vol) {
     _audio.setVolume(_volume);
 }
 
-void AudioPlayer::setEQ(int8_t bass, int8_t mid, int8_t treble) {
-    _eqBass   = constrain(bass,   -10,  6);   // Library-Limit: max +6 dB Boost
-    _eqMid    = constrain(mid,    -10,  6);
-    _eqTreble = constrain(treble, -10,  6);
-    _audio.setTone(_eqBass, _eqMid, _eqTreble);
-    uint32_t sr = _audio.getSampleRate();
-    DebugLog::addf("[SW-EQ] Bass=%d Mid=%d Treble=%d  SampleRate=%u%s",
-        _eqBass, _eqMid, _eqTreble, sr, sr < 1000 ? " (Koeff. ausstehend)" : " OK");
-    Preferences prefs;
-    prefs.begin(NVS_NAMESPACE, false);
-    prefs.putChar(NVS_EQ_BASS,   _eqBass);
-    prefs.putChar(NVS_EQ_MID,    _eqMid);
-    prefs.putChar(NVS_EQ_TREBLE, _eqTreble);
-    prefs.end();
-}
-
-#ifdef AMPLIFIER_TAS5805
 void AudioPlayer::setHWEQ(const int8_t gains[15]) {
     memcpy(_hwEQGains, gains, 15);
 
@@ -417,29 +364,18 @@ void AudioPlayer::setHWEQ(const int8_t gains[15]) {
     tas5805ApplyHWEQ((float)sr);
     DebugLog::addf("[HW-EQ] 15 Bänder gesetzt (Fs=%u Hz)", sr);
 }
-#endif
 
 void AudioPlayer::setState(PlayState s) {
-#ifdef AMPLIFIER_TAS5805
     // TAS5805M Play-Modus VOR dem State-Guard schreiben:
     // Auch bei unverändertem State wird Play re-assertiert (z. B. aus
     // audio_showstreamtitle), da der Chip nach 150 ms ohne I2S-Takt
     // automatisch in Hi-Z wechselt (SAIF-Timeout).
     if (_tas5805Ready)
         tas5805SetPlay(s == PlayState::PLAYING);
-#endif
 
     if (s == _state) return;
     _state = s;
     if (_onState) _onState(s);
-
-#ifndef AMPLIFIER_TAS5805
-    // MAX98357A: SD-Pin steuert Verstärker
-    if (s == PlayState::PLAYING)
-        digitalWrite(AMP_SD_PIN, HIGH);
-    else
-        digitalWrite(AMP_SD_PIN, LOW);
-#endif
 }
 
 // ── Audio-Library Callbacks (global) ─────────────────────────

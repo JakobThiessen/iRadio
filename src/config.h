@@ -4,17 +4,15 @@
 // ============================================================
 
 // ── Firmware-Version ────────────────────────────────────────
-#define FW_VERSION      "2.1.0"
+#define FW_VERSION      "3.0.0"
 #define DEVICE_NAME     "iRadio"
 
-// ── I²S-Bus (gemeinsam für MAX98357A und TAS5805M) ──────────
+// ── I²S-Bus ──────────────────────────────────────────────────
 #define I2S_BCLK        14   // Bit-Clock
 #define I2S_LRC         15   // Left/Right Clock (WS)
 #define I2S_DOUT        16   // Daten an Verstärker
 
-// ── Verstärker-Auswahl ──────────────────────────────────────
-#ifdef AMPLIFIER_TAS5805
-// ── TAS5805MPWPR – Class-D Stereo (eigene iRadio-Platine) ──
+// ── TAS5805MPWPR – Class-D Stereo (eigene iRadio-Platine) ───
 #define AMP_PDN_PIN          17   // Power-Down (LOW = aus, HIGH = aktiv)
 #define AMP_FAULT_PIN        18   // Fault-Ausgang TAS5805M  (LOW = Fehler)
 #define TAS5805_SDA_PIN       8   // I²C Daten  (ADC1 – WiFi-sicher)
@@ -23,10 +21,6 @@
 // (Spannungsteiler) gelesen, nicht als einfaches High/Low. Gemessen mit
 // GPIO18 hart auf LOW während des Power-Up-Fensters: Gerät antwortet auf 0x2F.
 #define TAS5805_I2C_ADDR   0x2F
-#else
-// ── MAX98357A – I²S Mono (DevKit-Aufbau) ───────────────────
-#define AMP_SD_PIN           17   // Shutdown: HIGH = aktiv
-#endif
 
 // ── WS2812 RGB-LED ──────────────────────────────────────────
 //   GPIO 48 = onboard LED auf ESP32-S3-DevKitC-1
@@ -45,20 +39,13 @@
 
 // ── Display – 1.5" RGB OLED SSD1351 (SPI) ──────────────────
 #define DISPLAY_ENABLED true
-#define DISP_MOSI       11   // DIN (MOSI) – beide Platinen gleich
-#define DISP_SCK        12   // CLK (SCK)  – beide Platinen gleich
-#define DISP_CS         10   // Chip-Select – beide Platinen gleich
-#ifdef AMPLIFIER_TAS5805
+#define DISP_MOSI       11   // DIN (MOSI)
+#define DISP_SCK        12   // CLK (SCK)
+#define DISP_CS         10   // Chip-Select
 // eigene iRadio-Platine (GPIO18 = FAULT, daher RST auf IO6)
 #define DISP_DC          5   // Data/Command
 #define DISP_RST         6   // Reset
 #define DISP_BL          7   // Backlight (HIGH = an)
-#else
-// DevKit-Aufbau
-#define DISP_DC         13   // Data/Command
-#define DISP_RST        18   // Reset
-#define DISP_BL         -1   // kein dedizierter BL-Pin
-#endif
 // Display-Auflösung SSD1351
 #define DISP_WIDTH      128
 #define DISP_HEIGHT     128
@@ -81,14 +68,13 @@
 #define NVS_WIFI_PASS   "pass"
 #define NVS_STATION     "station"
 #define NVS_VOLUME      "volume"
-#define NVS_EQ_BASS     "eq_bass"
-#define NVS_EQ_MID      "eq_mid"
-#define NVS_EQ_TREBLE   "eq_treb"
+#define NVS_DEBUG_EN    "debug_en"
 // 15-Band Hardware-EQ (TAS5805M) – Schlüssel eq_b00..eq_b14 (je int8_t)
 #define NVS_EQ_BAND_FMT "eq_b%02u"   // snprintf-Format → eq_b00..eq_b14
 
 // ── Dateisystem ─────────────────────────────────────────────
-#define STATIONS_FILE   "/stations.json"
+#define STATIONS_FILE     "/stations.json"
+#define EQ_PROFILES_FILE  "/eq_profiles.json"
 
 // ── Serieller Monitor ───────────────────────────────────────
 #define SERIAL_BAUD     115200

@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>iRadio</title>
 <style>
   :root {
@@ -16,20 +16,33 @@
     --muted:    #7878a0;
     --radius:   14px;
     --shadow:   0 4px 32px rgba(0,0,0,.45);
+    --tabbar-h: 64px;
   }
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { height: 100%; }
   body {
     font-family: 'Segoe UI', system-ui, sans-serif;
     background: var(--bg);
     color: var(--text);
     min-height: 100vh;
-    padding: 16px;
+    padding-bottom: calc(var(--tabbar-h) + 14px);
   }
+  .app { max-width: 480px; margin: 0 auto; padding: 12px 14px 0; }
+  @media (min-width: 700px)  { .app { max-width: 640px; } }
+  @media (min-width: 1000px) { .app { max-width: 880px; } }
+
+  /* Demo-Banner */
+  #demo-banner {
+    display: none; background: linear-gradient(90deg,#a855f7,#7c6af7); color:#fff;
+    text-align: center; font-size: .78rem; font-weight: 600; padding: 7px 10px;
+    border-radius: var(--radius); margin-bottom: 12px; letter-spacing: .02em;
+  }
+  #demo-banner.show { display: block; }
 
   /* Header */
   header {
     display: flex; align-items: center; justify-content: space-between;
-    margin-bottom: 20px; padding: 12px 18px;
+    margin-bottom: 16px; padding: 12px 18px;
     background: var(--bg2); border-radius: var(--radius); box-shadow: var(--shadow);
   }
   header h1 {
@@ -45,10 +58,41 @@
   #status-dot.ap        { background: #4a9eff; box-shadow: 0 0 8px #4a9eff88; }
   #status-dot.error     { background: var(--danger); }
   #wifi-label { font-size: .78rem; color: var(--muted); }
+  #ip-badge       { font-size: .72rem; color: var(--muted); margin-top: 4px; }
+  #stream-quality { font-size: .72rem; color: var(--muted); margin-top: 2px; min-height: 1em; }
+  .qdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 3px; vertical-align: middle; }
+  .qdot-green  { background: #4cdd9a; box-shadow: 0 0 5px #4cdd9a88; }
+  .qdot-yellow { background: #ffd700; box-shadow: 0 0 5px #ffd70088; }
+  .qdot-red    { background: #f76a6a; box-shadow: 0 0 5px #f76a6a88; }
 
   /* Cards */
   .card { background: var(--bg2); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
   .card-title { font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 14px; }
+
+  /* Tab Pages */
+  .tab-page { display: none; }
+  .tab-page.active { display: block; animation: fadein .18s ease; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(4px);} to { opacity: 1; transform: none; } }
+
+  /* Bottom Tab Bar */
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 200;
+    background: rgba(26,26,36,.92); backdrop-filter: blur(10px);
+    border-top: 1px solid var(--bg3); box-shadow: 0 -4px 24px rgba(0,0,0,.35);
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  .tabbar-inner {
+    max-width: 880px; margin: 0 auto; display: flex; height: var(--tabbar-h);
+  }
+  .tab-btn {
+    flex: 1; border: none; background: transparent; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; font-size: .68rem; font-weight: 600; letter-spacing: .02em; cursor: pointer;
+    transition: color .2s;
+  }
+  .tab-btn .tab-icon { font-size: 1.25rem; line-height: 1; }
+  .tab-btn.active { color: var(--accent2); }
+  .tab-btn:active { transform: scale(.94); }
 
   /* Visualizer */
   .eq-bars { display: flex; align-items: flex-end; gap: 3px; height: 28px; margin-bottom: 14px; opacity: 0; transition: opacity .4s; }
@@ -62,16 +106,18 @@
   .eq-bars span:nth-child(6) { animation-duration: .8s;  height: 70%; }
   @keyframes eqbar { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
 
-  #now-station { font-size: 1.15rem; font-weight: 600; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #now-meta { font-size: .83rem; color: var(--muted); margin-bottom: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.2em; }
+  #now-station, #now-station-x { font-size: 1.15rem; font-weight: 600; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #now-meta, #now-meta-x { font-size: .83rem; color: var(--muted); margin-bottom: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.2em; }
 
   /* Volume */
   .vol-row { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
   .vol-row svg { flex-shrink: 0; color: var(--muted); }
+  .vol-btn { border: none; border-radius: 8px; width: 32px; height: 32px; background: var(--bg3); color: var(--text); font-size: 1rem; cursor: pointer; flex-shrink: 0; }
+  .vol-btn:active { transform: scale(.9); }
   input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; height: 5px; border-radius: 3px; background: var(--bg3); outline: none; cursor: pointer; }
   input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent)66; transition: box-shadow .2s; }
   input[type=range]::-webkit-slider-thumb:hover { box-shadow: 0 0 14px var(--accent)aa; }
-  #vol-pct { font-size: .8rem; color: var(--muted); width: 36px; text-align: right; }
+  #vol-pct, #vol-pct-x { font-size: .8rem; color: var(--muted); width: 36px; text-align: right; }
 
   /* Controls */
   .controls { display: flex; gap: 10px; justify-content: center; }
@@ -82,7 +128,8 @@
   .btn-ghost { background: var(--bg3); color: var(--text); }
   .btn-ghost:hover { background: #2a2a42; }
   .btn-danger { background: var(--danger); color: #fff; }
-  #btn-playstop { min-width: 90px; }
+  .btn-sm { padding: 6px 14px; font-size: .78rem; }
+  #btn-playstop, #btn-playstop-x { min-width: 90px; }
 
   /* Station List */
   .station-list { display: flex; flex-direction: column; gap: 8px; }
@@ -99,79 +146,86 @@
   .btn-edit-sm { border: none; border-radius: 8px; width: 30px; height: 30px; background: transparent; color: var(--muted); font-size: .9rem; cursor: pointer; flex-shrink: 0; transition: color .2s; }
   .btn-edit-sm:hover { color: var(--accent2); }
 
-  /* Edit Modal */
-  #edit-modal { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
-  #edit-modal.open { display: flex; }
-  .modal-box { background: var(--bg2); border-radius: var(--radius); padding: 22px 20px; width: 100%; max-width: 420px; box-shadow: var(--shadow); }
+  /* Modal (generisch – Sender + EQ-Profil) */
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; align-items: center; justify-content: center; z-index: 300; padding: 16px; }
+  .modal.open { display: flex; }
+  .modal-box { background: var(--bg2); border-radius: var(--radius); padding: 22px 20px; width: 100%; max-width: 420px; box-shadow: var(--shadow); max-height: 88vh; overflow-y: auto; }
   .modal-title { font-size: .95rem; font-weight: 700; margin-bottom: 14px; }
   .modal-box input { display: block; width: 100%; background: var(--bg3); border: 1.5px solid transparent; border-radius: 8px; padding: 9px 12px; color: var(--text); font-size: .85rem; outline: none; margin-bottom: 10px; transition: border-color .2s; }
   .modal-box input:focus { border-color: var(--accent); }
   .modal-actions { display: flex; gap: 10px; margin-top: 6px; }
 
-  /* Add Station Form */
+  /* Forms */
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
   .form-grid input, .form-full input { background: var(--bg3); border: 1.5px solid transparent; border-radius: 8px; padding: 9px 12px; color: var(--text); font-size: .85rem; outline: none; width: 100%; transition: border-color .2s; }
   .form-grid input:focus, .form-full input:focus { border-color: var(--accent); }
   .form-full { margin-bottom: 10px; }
   ::placeholder { color: var(--muted); }
 
-  /* WiFi Settings */
   .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
   .settings-grid input { background: var(--bg3); border: 1.5px solid transparent; border-radius: 8px; padding: 9px 12px; color: var(--text); font-size: .85rem; outline: none; transition: border-color .2s; }
   .settings-grid input:focus { border-color: var(--accent); }
   .settings-row { display: flex; gap: 10px; flex-wrap: wrap; }
 
+  /* Toggle Switch */
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .toggle-label { font-size: .85rem; }
+  .toggle-hint  { font-size: .72rem; color: var(--muted); margin-top: 2px; }
+  .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider-toggle { position: absolute; inset: 0; background: var(--bg3); border-radius: 26px; cursor: pointer; transition: background .2s; }
+  .slider-toggle::before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: transform .2s; }
+  .switch input:checked + .slider-toggle { background: var(--accent); }
+  .switch input:checked + .slider-toggle::before { transform: translateX(20px); }
+
   /* Toast */
-  #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--bg3); color: var(--text); padding: 10px 22px; border-radius: 24px; font-size: .85rem; box-shadow: var(--shadow); transition: transform .3s ease; pointer-events: none; z-index: 999; }
+  #toast { position: fixed; bottom: calc(var(--tabbar-h) + 14px); left: 50%; transform: translateX(-50%) translateY(80px); background: var(--bg3); color: var(--text); padding: 10px 22px; border-radius: 24px; font-size: .85rem; box-shadow: var(--shadow); transition: transform .3s ease; pointer-events: none; z-index: 999; }
   #toast.show { transform: translateX(-50%) translateY(0); }
 
-  /* Header badges */
-  #ip-badge       { font-size: .72rem; color: var(--muted); margin-top: 4px; }
-  #stream-quality { font-size: .72rem; color: var(--muted); margin-top: 2px; min-height: 1em; }
-  #amp-badge      { font-size: .65rem; color: var(--muted); margin-top: 2px; opacity: .7; }
-  .qdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 3px; vertical-align: middle; }
-  .qdot-green  { background: #4cdd9a; box-shadow: 0 0 5px #4cdd9a88; }
-  .qdot-yellow { background: #ffd700; box-shadow: 0 0 5px #ffd70088; }
-  .qdot-red    { background: #f76a6a; box-shadow: 0 0 5px #f76a6a88; }
-
   /* OTA */
-  #ota-progress-wrap { display: none; margin-top: 12px; }
-  #ota-progress-bar-bg { height: 8px; border-radius: 4px; background: var(--bg3); overflow: hidden; margin-bottom: 6px; }
-  #ota-progress-bar { height: 100%; border-radius: 4px; background: linear-gradient(to right, var(--accent), var(--accent2)); width: 0%; transition: width .2s; }
-  #ota-status { font-size: .78rem; color: var(--muted); }
-  #ota-file, #ota-fs-file { width: 100%; background: var(--bg3); border: 1.5px solid transparent; border-radius: 8px; padding: 8px 12px; color: var(--text); font-size: .85rem; outline: none; cursor: pointer; transition: border-color .2s; }
-  #ota-file:focus, #ota-fs-file:focus { border-color: var(--accent); }
-  #ota-file::file-selector-button, #ota-fs-file::file-selector-button { background: var(--bg); color: var(--muted); border: none; border-radius: 6px; padding: 4px 10px; font-size: .8rem; cursor: pointer; margin-right: 8px; }
-
-  /* Expert Mode Toggle */
-  #expert-toggle-bar { text-align: center; padding: 4px 0 14px; }
-  #expert-toggle { font-size: .8rem; padding: 8px 22px; border-radius: 20px; display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid var(--bg3); }
-  #expert-toggle .arrow { display: inline-block; transition: transform .3s; font-size: .65rem; }
-  #expert-toggle.open { border-color: var(--accent); color: var(--accent); }
-  #expert-toggle.open .arrow { transform: rotate(180deg); }
-  #expert-panel { display: none; }
-  #expert-panel.open { display: block; }
-  .expert-divider { border: none; border-top: 1px solid var(--bg3); margin-bottom: 16px; }
+  #ota-progress-wrap, #ota-progress-wrap-fs { display: none; margin-top: 12px; }
+  .ota-progress-bar-bg { height: 8px; border-radius: 4px; background: var(--bg3); overflow: hidden; margin-bottom: 6px; }
+  .ota-progress-bar { height: 100%; border-radius: 4px; background: linear-gradient(to right, var(--accent), var(--accent2)); width: 0%; transition: width .2s; }
+  .ota-status { font-size: .78rem; color: var(--muted); }
+  input[type=file] { width: 100%; background: var(--bg3); border: 1.5px solid transparent; border-radius: 8px; padding: 8px 12px; color: var(--text); font-size: .85rem; outline: none; cursor: pointer; transition: border-color .2s; }
+  input[type=file]:focus { border-color: var(--accent); }
+  input[type=file]::file-selector-button { background: var(--bg); color: var(--muted); border: none; border-radius: 6px; padding: 4px 10px; font-size: .8rem; cursor: pointer; margin-right: 8px; }
 
   /* Equalizer */
   .eq-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
   .btn-preset { border: 1.5px solid var(--bg3); border-radius: 16px; padding: 4px 12px; font-size: .73rem; font-weight: 600; cursor: pointer; background: transparent; color: var(--muted); transition: all .2s; }
   .btn-preset:hover { border-color: var(--accent); color: var(--accent); }
   .btn-preset.active { border-color: var(--accent); color: var(--accent); background: rgba(124,106,247,.12); }
-  /* 15-Band vertikal */
+  .btn-preset.custom { border-style: dashed; }
   .eq15-band { display:flex; flex-direction:column; align-items:center; gap:4px; flex:1; min-width:28px; }
   .eq15-freq { font-size:.58rem; color:var(--muted); white-space:nowrap; writing-mode:vertical-lr; transform:rotate(180deg); height:40px; overflow:hidden; text-align:center; }
   .eq15-val  { font-size:.62rem; color:var(--accent2); font-variant-numeric:tabular-nums; height:16px; text-align:center; }
   .eq15-band input[type=range] { writing-mode:vertical-lr; direction:rtl; width:28px; height:100px; padding:0; cursor:pointer; accent-color:var(--accent); }
   .eq-hint { font-size: .7rem; color: var(--muted); margin-top: 8px; opacity: .75; }
+  .profile-row { display: flex; align-items: center; gap: 6px; background: var(--bg3); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; }
+  .profile-name { flex: 1; font-size: .82rem; font-weight: 600; }
 
-  /* Compact Stations */
+  /* Info Tab */
+  .info-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--bg3); font-size: .85rem; }
+  .info-row:last-child { border-bottom: none; }
+  .info-label { color: var(--muted); }
+  .changelog-entry { margin-bottom: 14px; }
+  .changelog-ver { font-size: .85rem; font-weight: 700; color: var(--accent2); margin-bottom: 6px; }
+  .changelog-entry ul { margin: 0 0 0 18px; font-size: .8rem; color: var(--text); opacity: .9; }
+  .changelog-entry li { margin-bottom: 3px; }
+  .link-btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+  #app-icon { width: 56px; height: 56px; border-radius: 14px; margin-bottom: 10px; }
+
+  /* Compact Stations (Expert Schnellwahl) */
   .compact-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
   .btn-cstation { border: 1.5px solid var(--bg3); border-radius: 8px; padding: 9px 10px; font-size: .78rem; font-weight: 600; cursor: pointer; background: var(--bg3); color: var(--text); transition: all .2s; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .btn-cstation:hover { border-color: var(--accent); }
   .btn-cstation.active { border-color: var(--accent); background: rgba(124,106,247,.15); color: var(--accent2); }
 
   /* Responsive */
+  @media (min-width: 700px) {
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  }
   @media (max-width: 480px) {
     .form-grid, .settings-grid { grid-template-columns: 1fr; }
     .controls { flex-wrap: wrap; }
@@ -182,137 +236,228 @@
 </head>
 <body>
 
-<header>
-  <h1>&#x1F4FB; iRadio</h1>
-  <div style="text-align:right">
-    <div><span id="status-dot"></span><span id="wifi-label">Verbinde&#x2026;</span></div>
-    <div id="ip-badge"></div>
-    <div id="stream-quality"></div>
-    <div id="amp-badge"></div>
-  </div>
-</header>
+<div class="app">
 
-<!-- Player -->
-<div class="card">
-  <div class="card-title">Now Playing</div>
-  <div class="eq-bars" id="eq-bars">
-    <span></span><span></span><span></span><span></span><span></span><span></span>
-  </div>
-  <div id="now-station">&#x2014;</div>
-  <div id="now-meta"></div>
-  <div class="vol-row">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
-    </svg>
-    <input type="range" id="vol-slider" min="0" max="21" value="10">
-    <span id="vol-pct">&#x2014;</span>
-  </div>
-  <div class="controls">
-    <button class="btn btn-ghost" onclick="api('/api/prev')">&#9664;<span class="btn-label"> Vorher</span></button>
-    <button class="btn btn-primary" id="btn-playstop" onclick="togglePlay()">&#9654; Play</button>
-    <button class="btn btn-ghost" onclick="api('/api/next')"><span class="btn-label">N&#228;chste </span>&#9654;</button>
-  </div>
-</div>
+  <div id="demo-banner">&#x1F9EA; Demo-Modus – kein iRadio-Ger&#228;t verbunden (Testansicht mit Beispieldaten)</div>
 
-<!-- Station List -->
-<div class="card">
-  <div class="card-title">Sender</div>
-  <div class="station-list" id="station-list">
-    <div style="color:var(--muted);font-size:.85rem">Lade Sender&#x2026;</div>
-  </div>
-  <details style="margin-top:16px">
-    <summary style="cursor:pointer;color:var(--accent);font-size:.85rem;font-weight:600;list-style:none;padding:4px 0">
-      + Sender hinzuf&#252;gen
-    </summary>
-    <div style="margin-top:12px">
-      <div class="form-grid">
-        <input id="add-name"  type="text" placeholder="Name">
-        <input id="add-genre" type="text" placeholder="Genre (optional)">
+  <header>
+    <h1>&#x1F4FB; iRadio</h1>
+    <div style="text-align:right">
+      <div><span id="status-dot"></span><span id="wifi-label">Verbinde&#x2026;</span></div>
+      <div id="ip-badge"></div>
+      <div id="stream-quality"></div>
+    </div>
+  </header>
+
+  <!-- ============================================================ -->
+  <!-- HOME                                                          -->
+  <!-- ============================================================ -->
+  <section class="tab-page active" id="tab-home">
+    <div class="card">
+      <div class="card-title">Now Playing</div>
+      <div class="eq-bars" id="eq-bars">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
       </div>
-      <div class="form-full">
-        <input id="add-url" type="url" placeholder="Stream-URL (http/https)">
+      <div id="now-station">&#x2014;</div>
+      <div id="now-meta"></div>
+      <div class="vol-row">
+        <button class="vol-btn" onclick="stepVolume(-1)">&#x2212;</button>
+        <input type="range" id="vol-slider" min="0" max="21" value="10">
+        <button class="vol-btn" onclick="stepVolume(1)">&#43;</button>
+        <span id="vol-pct">&#x2014;</span>
       </div>
-      <button class="btn btn-primary" onclick="addStation()" style="width:100%">Hinzuf&#252;gen</button>
-    </div>
-  </details>
-</div>
-
-<!-- Expert Toggle -->
-<div id="expert-toggle-bar">
-  <button class="btn btn-ghost" id="expert-toggle" onclick="toggleExpert()">
-    &#9881; Expertenmodus <span class="arrow">&#9660;</span>
-  </button>
-</div>
-
-<!-- Expert Panel -->
-<div id="expert-panel">
-  <hr class="expert-divider">
-
-  <!-- Equalizer -->
-  <div class="card">
-    <div class="card-title">&#x1F3DB; Equalizer (15 Bänder)</div>
-    <div class="eq-presets">
-      <button class="btn-preset active" data-preset="flat"      onclick="applyPreset(this)">Flat</button>
-      <button class="btn-preset" data-preset="rock"             onclick="applyPreset(this)">Rock</button>
-      <button class="btn-preset" data-preset="pop"              onclick="applyPreset(this)">Pop</button>
-      <button class="btn-preset" data-preset="jazz"             onclick="applyPreset(this)">Jazz</button>
-      <button class="btn-preset" data-preset="classical"        onclick="applyPreset(this)">Klassik</button>
-      <button class="btn-preset" data-preset="bassboost"        onclick="applyPreset(this)">Bass+</button>
-      <button class="btn-preset" data-preset="trebleboost"      onclick="applyPreset(this)">Höhen+</button>
-      <button class="btn-preset" data-preset="vshape"           onclick="applyPreset(this)">V-Shape</button>
-      <button class="btn-preset" data-preset="vocal"            onclick="applyPreset(this)">Vocal</button>
-    </div>
-    <div id="eq15-wrap" style="overflow-x:auto;margin-top:10px">
-      <div id="eq15-sliders" style="display:flex;gap:4px;min-width:480px;padding:4px 2px 8px"></div>
-    </div>
-    <div class="eq-hint">15-Band Hardware-EQ (TAS5805M Biquad-Filter, ±15 dB, ISO-1/3-Oktave).</div>
-  </div>
-
-  <!-- Compact Station Switcher -->
-  <div class="card">
-    <div class="card-title">Schnellwahl</div>
-    <div class="compact-grid" id="compact-station-list">
-      <div style="color:var(--muted);font-size:.85rem">Lade&#x2026;</div>
-    </div>
-  </div>
-
-  <!-- WiFi -->
-  <div class="card">
-    <div class="card-title">&#9881; WLAN-Einstellungen</div>
-    <div class="settings-grid">
-      <input id="wifi-ssid" type="text"     placeholder="WLAN-Name (SSID)">
-      <input id="wifi-pass" type="password" placeholder="Passwort">
-    </div>
-    <div class="settings-row">
-      <button class="btn btn-primary" onclick="saveWifi()" style="flex:1">Verbinden</button>
-      <button class="btn btn-danger"  onclick="resetWifi()">AP-Reset</button>
-    </div>
-  </div>
-
-  <!-- OTA -->
-  <div class="card">
-    <div class="card-title">&#x2B06; Firmware-Update (OTA)</div>
-    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px">
-      <div>
-        <div style="font-size:.75rem;color:var(--muted);margin-bottom:4px">Firmware (.bin)</div>
-        <input type="file" id="ota-file" accept=".bin">
-      </div>
-      <div>
-        <div style="font-size:.75rem;color:var(--muted);margin-bottom:4px">Web-Interface / LittleFS (.bin) <span style="color:#555">&#x2013; optional</span></div>
-        <input type="file" id="ota-fs-file" accept=".bin">
+      <div class="controls">
+        <button class="btn btn-ghost" onclick="api('/api/prev')">&#9664;<span class="btn-label"> Vorher</span></button>
+        <button class="btn btn-primary" id="btn-playstop" onclick="togglePlay()">&#9654; Play</button>
+        <button class="btn btn-ghost" onclick="api('/api/next')"><span class="btn-label">N&#228;chste </span>&#9654;</button>
       </div>
     </div>
-    <button class="btn btn-primary" id="ota-btn" onclick="otaUpload()" style="width:100%">Update starten</button>
-    <div id="ota-progress-wrap">
-      <div id="ota-progress-bar-bg"><div id="ota-progress-bar"></div></div>
-      <div id="ota-status">Lade hoch&hellip; bitte nicht trennen.</div>
+
+    <div class="card">
+      <div class="card-title">Sender</div>
+      <div class="station-list" id="station-list-home">
+        <div style="color:var(--muted);font-size:.85rem">Lade Sender&#x2026;</div>
+      </div>
     </div>
-  </div>
+  </section>
 
-</div><!-- #expert-panel -->
+  <!-- ============================================================ -->
+  <!-- EXPERT                                                        -->
+  <!-- ============================================================ -->
+  <section class="tab-page" id="tab-expert">
+    <div class="two-col">
+    <div>
+    <div class="card">
+      <div class="card-title">Player</div>
+      <div id="now-station-x">&#x2014;</div>
+      <div id="now-meta-x"></div>
+      <div class="vol-row">
+        <button class="vol-btn" onclick="stepVolume(-1)">&#x2212;</button>
+        <input type="range" id="vol-slider-x" min="0" max="21" value="10">
+        <button class="vol-btn" onclick="stepVolume(1)">&#43;</button>
+        <span id="vol-pct-x">&#x2014;</span>
+      </div>
+      <div class="controls">
+        <button class="btn btn-ghost" onclick="api('/api/prev')">&#9664;</button>
+        <button class="btn btn-primary" id="btn-playstop-x" onclick="togglePlay()">&#9654; Play</button>
+        <button class="btn btn-ghost" onclick="api('/api/next')">&#9654;</button>
+      </div>
+    </div>
 
-<!-- Edit Modal -->
-<div id="edit-modal">
+    <div class="card">
+      <div class="card-title">Schnellwahl</div>
+      <div class="compact-grid" id="compact-station-list">
+        <div style="color:var(--muted);font-size:.85rem">Lade&#x2026;</div>
+      </div>
+    </div>
+    </div>
+
+    <div>
+    <div class="card">
+      <div class="card-title">&#x1F3DB; 15-Band Equalizer</div>
+      <div class="eq-presets" id="eq-presets"></div>
+      <div id="eq15-wrap" style="overflow-x:auto;margin-top:10px">
+        <div id="eq15-sliders" style="display:flex;gap:4px;min-width:480px;padding:4px 2px 8px"></div>
+      </div>
+      <div class="settings-row" style="margin-top:12px">
+        <button class="btn btn-ghost btn-sm" style="flex:1" onclick="promptSaveProfile()">&#43; Eigenes Profil speichern</button>
+      </div>
+      <div id="custom-profile-list" style="margin-top:10px"></div>
+      <div class="eq-hint">15-Band Hardware-EQ (TAS5805M Biquad-Filter, &#177;15 dB, ISO-1/3-Oktave).</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">&#x2B06; Firmware-Update (OTA)</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px">
+        <div>
+          <div style="font-size:.75rem;color:var(--muted);margin-bottom:4px">Firmware (.bin)</div>
+          <input type="file" id="ota-file" accept=".bin">
+        </div>
+        <div>
+          <div style="font-size:.75rem;color:var(--muted);margin-bottom:4px">Web-Interface / LittleFS (.bin) <span style="color:#555">&#x2013; optional</span></div>
+          <input type="file" id="ota-fs-file" accept=".bin">
+        </div>
+      </div>
+      <button class="btn btn-primary" id="ota-btn" onclick="otaUpload()" style="width:100%">Update starten</button>
+      <div id="ota-progress-wrap">
+        <div class="ota-progress-bar-bg"><div id="ota-progress-bar" class="ota-progress-bar"></div></div>
+        <div id="ota-status" class="ota-status">L&#228;dt hoch&hellip; bitte nicht trennen.</div>
+      </div>
+    </div>
+    </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- SETTINGS                                                      -->
+  <!-- ============================================================ -->
+  <section class="tab-page" id="tab-settings">
+    <div class="card">
+      <div class="card-title">Sender verwalten</div>
+      <div class="station-list" id="station-list-settings">
+        <div style="color:var(--muted);font-size:.85rem">Lade Sender&#x2026;</div>
+      </div>
+      <details style="margin-top:16px">
+        <summary style="cursor:pointer;color:var(--accent);font-size:.85rem;font-weight:600;list-style:none;padding:4px 0">
+          + Sender hinzuf&#252;gen
+        </summary>
+        <div style="margin-top:12px">
+          <div class="form-grid">
+            <input id="add-name"  type="text" placeholder="Name">
+            <input id="add-genre" type="text" placeholder="Genre (optional)">
+          </div>
+          <div class="form-full">
+            <input id="add-url" type="url" placeholder="Stream-URL (http/https)">
+          </div>
+          <button class="btn btn-primary" onclick="addStation()" style="width:100%">Hinzuf&#252;gen</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="card-title">&#9881; WLAN- / AP-Einstellungen</div>
+      <div class="settings-grid">
+        <input id="wifi-ssid" type="text"     placeholder="WLAN-Name (SSID)">
+        <input id="wifi-pass" type="password" placeholder="Passwort">
+      </div>
+      <div class="settings-row">
+        <button class="btn btn-primary" onclick="saveWifi()" style="flex:1">Verbinden</button>
+        <button class="btn btn-danger"  onclick="resetWifi()">AP-Reset</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Debug-Logging</div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Web-Debug-Log (/debug)</div>
+          <div class="toggle-hint">Ringpuffer der letzten Meldungen mitschreiben</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="debug-toggle" onchange="setDebugEnabled(this.checked)">
+          <span class="slider-toggle"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Sicherung (Export / Import)</div>
+      <div style="font-size:.78rem;color:var(--muted);margin-bottom:12px">
+        Enth&#228;lt Sender, EQ-Profile, aktuelle EQ-Einstellung und Debug-Status als JSON-Datei.
+        Aus Sicherheitsgr&#252;nden wird das WLAN-Passwort <b>nicht</b> exportiert.
+      </div>
+      <div class="settings-row" style="margin-bottom:10px">
+        <button class="btn btn-primary" style="flex:1" onclick="exportBackup()">&#x2B07; Exportieren</button>
+      </div>
+      <input type="file" id="import-file" accept="application/json">
+      <button class="btn btn-ghost" style="width:100%;margin-top:8px" onclick="importBackup()">&#x2B06; Importieren</button>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- INFO                                                          -->
+  <!-- ============================================================ -->
+  <section class="tab-page" id="tab-info">
+    <div class="card" style="text-align:center">
+      <div style="font-size:2.4rem;margin-bottom:6px">&#x1F4FB;</div>
+      <div style="font-size:1.2rem;font-weight:700;margin-bottom:2px">iRadio</div>
+      <div style="font-size:.8rem;color:var(--muted)">ESP32-S3 Internet-Radio &#183; TAS5805M</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Ger&#228;t</div>
+      <div class="info-row"><span class="info-label">Firmware-Version</span><span id="info-version">&#x2014;</span></div>
+      <div class="info-row"><span class="info-label">Verst&#228;rker</span><span id="info-amp">TAS5805M</span></div>
+      <div class="info-row"><span class="info-label">IP-Adresse</span><span id="info-ip">&#x2014;</span></div>
+      <div class="info-row"><span class="info-label">WLAN</span><span id="info-ssid">&#x2014;</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Changelog</div>
+      <div id="changelog-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Lizenz</div>
+      <div style="font-size:.82rem;color:var(--text);opacity:.9;margin-bottom:10px">
+        Ver&#246;ffentlicht unter der <b>MIT-Lizenz</b>. Freie Nutzung, Vervielf&#228;ltigung und Ver&#228;nderung
+        mit Urheberrechts- und Lizenzhinweis.
+      </div>
+      <a class="btn btn-ghost link-btn" href="https://github.com/JakobThiessen/iRadio/blob/main/LICENSE" target="_blank" rel="noopener">Lizenztext ansehen &#x2197;</a>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Projekt</div>
+      <a class="btn btn-primary link-btn" style="width:100%;justify-content:center" href="https://github.com/JakobThiessen/iRadio" target="_blank" rel="noopener">
+        &#x1F419; Auf GitHub ansehen &#x2197;
+      </a>
+    </div>
+  </section>
+
+</div><!-- .app -->
+
+<!-- Edit Station Modal -->
+<div class="modal" id="edit-modal">
   <div class="modal-box">
     <div class="modal-title">&#9998; Sender bearbeiten</div>
     <input type="hidden" id="edit-id">
@@ -320,20 +465,199 @@
     <input type="url"    id="edit-url"   placeholder="Stream-URL">
     <input type="text"   id="edit-genre" placeholder="Genre (optional)">
     <div class="modal-actions">
-      <button class="btn btn-ghost"   style="flex:1" onclick="closeEdit()">Abbrechen</button>
+      <button class="btn btn-ghost"   style="flex:1" onclick="closeModal('edit-modal')">Abbrechen</button>
       <button class="btn btn-primary" style="flex:1" onclick="saveEdit()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- EQ-Profil Modal (speichern / umbenennen) -->
+<div class="modal" id="profile-modal">
+  <div class="modal-box">
+    <div class="modal-title" id="profile-modal-title">&#x1F3DB; Profil speichern</div>
+    <input type="hidden" id="profile-id">
+    <input type="text" id="profile-name" placeholder="Profilname">
+    <div class="modal-actions">
+      <button class="btn btn-ghost"   style="flex:1" onclick="closeModal('profile-modal')">Abbrechen</button>
+      <button class="btn btn-primary" style="flex:1" onclick="saveProfileModal()">Speichern</button>
     </div>
   </div>
 </div>
 
 <div id="toast"></div>
 
+<!-- Bottom Tab Bar -->
+<nav class="tabbar">
+  <div class="tabbar-inner">
+    <button class="tab-btn active" data-tab="home"     onclick="switchTab('home')">
+      <span class="tab-icon">&#x1F3E0;</span>Home
+    </button>
+    <button class="tab-btn" data-tab="expert"   onclick="switchTab('expert')">
+      <span class="tab-icon">&#x1F39B;&#xFE0F;</span>Expert
+    </button>
+    <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">
+      <span class="tab-icon">&#9881;&#xFE0F;</span>Settings
+    </button>
+    <button class="tab-btn" data-tab="info"     onclick="switchTab('info')">
+      <span class="tab-icon">&#8505;&#xFE0F;</span>Info
+    </button>
+  </div>
+</nav>
+
 <script>
-// WebSocket
+// ================================================================
+//  Demo-/Offline-Modus – ermöglicht das Testen der Oberfläche im
+//  Browser (file://) ohne angeschlossenes iRadio-Gerät.
+// ================================================================
+const DEMO = (location.protocol === 'file:');
+const FW_VERSION_FALLBACK = '3.0.0';
+
+let demo = {
+  playing: false,
+  volume: 10,
+  currentId: 1,
+  bitrate: 0,
+  wifiConnected: true,
+  apMode: false,
+  ip: '192.168.1.42',
+  ssid: 'Demo-WLAN',
+  debugEnabled: true,
+  eq15: new Array(15).fill(0),
+  nextStationId: 7,
+  nextProfileId: 1,
+  stations: [
+    { id: 1, name: 'Bayern 3',        url: 'https://example.invalid/br3',  genre: 'Pop' },
+    { id: 2, name: 'SWR3',            url: 'https://example.invalid/swr3', genre: 'Pop' },
+    { id: 3, name: 'Deutschlandfunk', url: 'https://example.invalid/dlf',  genre: 'Info' },
+    { id: 4, name: '1LIVE',           url: 'https://example.invalid/1live',genre: 'Pop' },
+    { id: 5, name: 'Radio Paradise',  url: 'https://example.invalid/rp',   genre: 'Rock/Mix' },
+    { id: 6, name: 'Antenne Bayern',  url: 'https://example.invalid/ant',  genre: 'Pop' },
+  ],
+  eqProfiles: [],
+};
+
+function demoJson(obj) { return { ok: true, json: async () => obj, text: async () => JSON.stringify(obj) }; }
+
+function demoStatus() {
+  const cur = demo.stations.find(s => s.id === demo.currentId);
+  return {
+    type: 'status', version: FW_VERSION_FALLBACK, amplifier: 'TAS5805M',
+    playing: demo.playing, volume: demo.volume, volPct: Math.round(demo.volume / 21 * 100),
+    station: demo.playing && cur ? cur.name : '', title: demo.playing ? 'Demo-Titel \u2013 Beispiel-Interpret' : '',
+    bitrate: demo.playing ? 128 : 0,
+    wifiConnected: demo.wifiConnected, apMode: demo.apMode, ip: demo.ip, ssid: demo.ssid,
+    currentIdx: Math.max(0, demo.stations.findIndex(s => s.id === demo.currentId)),
+    currentId: demo.currentId, debugEnabled: demo.debugEnabled,
+  };
+}
+
+// Simuliert die Backend-API vollständig im Browser (kein Netzwerk nötig)
+async function demoFetch(url, opts) {
+  const method = (opts && opts.method) || 'GET';
+  const body   = (opts && opts.body) ? JSON.parse(opts.body) : {};
+  let m;
+
+  if (url === '/api/status')            return demoJson(demoStatus());
+  if (url === '/api/stations' && method === 'GET')
+    return demoJson({ stations: demo.stations, current: demo.stations.findIndex(s => s.id === demo.currentId) });
+  if (url === '/api/stations' && method === 'POST') {
+    if (!body.name || !body.url) return demoJson({ ok: false, error: 'Ung\u00fcltige Daten' }, false);
+    demo.stations.push({ id: demo.nextStationId++, name: body.name, url: body.url, genre: body.genre || '' });
+    return demoJson({ ok: true });
+  }
+  if (url === '/api/stations/update' && method === 'POST') {
+    const s = demo.stations.find(s => s.id === body.id);
+    if (!s) return demoJson({ ok: false }, false);
+    s.name = body.name; s.url = body.url; s.genre = body.genre || '';
+    return demoJson({ ok: true });
+  }
+  if ((m = url.match(/^\/api\/stations\/(\d+)$/)) && method === 'DELETE') {
+    const id = parseInt(m[1]);
+    demo.stations = demo.stations.filter(s => s.id !== id);
+    return demoJson({ ok: true });
+  }
+  if ((m = url.match(/^\/api\/play\/(\d+)$/))) {
+    demo.currentId = parseInt(m[1]); demo.playing = true;
+    return demoJson({ ok: true });
+  }
+  if (url === '/api/stop')  { demo.playing = false; return demoJson({ ok: true }); }
+  if (url === '/api/next')  {
+    const idx = demo.stations.findIndex(s => s.id === demo.currentId);
+    demo.currentId = demo.stations[(idx + 1) % demo.stations.length].id;
+    return demoJson({ ok: true });
+  }
+  if (url === '/api/prev')  {
+    const idx = demo.stations.findIndex(s => s.id === demo.currentId);
+    demo.currentId = demo.stations[(idx - 1 + demo.stations.length) % demo.stations.length].id;
+    return demoJson({ ok: true });
+  }
+  if (url === '/api/volume' && method === 'POST') { demo.volume = body.volume; return demoJson({ ok: true }); }
+  if (url === '/api/eq15' && method === 'GET')  return demoJson({ ok: true, gains: demo.eq15 });
+  if (url === '/api/eq15' && method === 'POST') { demo.eq15 = body.gains.slice(0, 15); return demoJson({ ok: true }); }
+  if (url === '/api/eq/profiles' && method === 'GET') return demoJson({ profiles: demo.eqProfiles });
+  if (url === '/api/eq/profiles' && method === 'POST') {
+    if (!body.name) return demoJson({ ok: false }, false);
+    demo.eqProfiles.push({ id: demo.nextProfileId++, name: body.name, gains: body.gains.slice(0, 15) });
+    return demoJson({ ok: true });
+  }
+  if (url === '/api/eq/profiles/update' && method === 'POST') {
+    const p = demo.eqProfiles.find(p => p.id === body.id);
+    if (!p) return demoJson({ ok: false }, false);
+    p.name = body.name; p.gains = body.gains.slice(0, 15);
+    return demoJson({ ok: true });
+  }
+  if ((m = url.match(/^\/api\/eq\/profiles\/(\d+)$/)) && method === 'DELETE') {
+    demo.eqProfiles = demo.eqProfiles.filter(p => p.id !== parseInt(m[1]));
+    return demoJson({ ok: true });
+  }
+  if (url === '/api/debug/enabled' && method === 'GET')  return demoJson({ enabled: demo.debugEnabled });
+  if (url === '/api/debug/enabled' && method === 'POST') { demo.debugEnabled = !!body.enabled; return demoJson({ ok: true }); }
+  if (url === '/api/wifi' && method === 'POST') { demo.ssid = body.ssid; return demoJson({ ok: true }); }
+  if (url === '/api/wifi/reset' && method === 'POST') { demo.apMode = true; demo.wifiConnected = false; return demoJson({ ok: true }); }
+  if (url === '/api/export') {
+    return demoJson({
+      type: 'iradio-backup', version: FW_VERSION_FALLBACK,
+      stations: demo.stations, eqProfiles: demo.eqProfiles, eq15: demo.eq15,
+      volume: demo.volume, debugEnabled: demo.debugEnabled, ssid: demo.ssid,
+    });
+  }
+  if (url === '/api/import' && method === 'POST') {
+    if (Array.isArray(body.stations))   demo.stations   = body.stations.map((s,i) => ({ id: s.id || (i+1), name: s.name, url: s.url, genre: s.genre || '' }));
+    if (Array.isArray(body.eqProfiles)) demo.eqProfiles = body.eqProfiles.map((p,i) => ({ id: p.id || (i+1), name: p.name, gains: (p.gains || []).slice(0,15) }));
+    if (Array.isArray(body.eq15))       demo.eq15       = body.eq15.slice(0, 15);
+    if (typeof body.debugEnabled === 'boolean') demo.debugEnabled = body.debugEnabled;
+    return demoJson({ ok: true });
+  }
+
+  return demoJson({ ok: false, error: 'Unbekannter Demo-Endpunkt: ' + method + ' ' + url }, false);
+}
+
+// Einheitlicher Fetch-Wrapper – nutzt im Demo-Modus die Simulation oben
+async function apiFetch(url, opts) {
+  if (DEMO) return demoFetch(url, opts);
+  return fetch(url, opts);
+}
+
+// ================================================================
+//  Tab-Umschaltung
+// ================================================================
+function switchTab(name) {
+  document.querySelectorAll('.tab-page').forEach(el => el.classList.toggle('active', el.id === 'tab-' + name));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.toggle('active', el.dataset.tab === name));
+  localStorage.setItem('iradio_tab', name);
+  if (name === 'expert')   { loadStations(); loadEQProfiles(); }
+  if (name === 'settings') loadStations();
+  if (name === 'info')     loadInfo();
+}
+
+// ================================================================
+//  WebSocket (nur im Live-Betrieb – im Demo-Modus nicht nötig)
+// ================================================================
 let ws, playing = false, currentId = null;
 let _prevApMode = false, _prevConnected = false;
 
 function connectWS() {
+  if (DEMO) return;
   ws = new WebSocket('ws://' + location.host + '/ws');
   ws.onopen  = () => console.log('[WS] Verbunden');
   ws.onclose = () => { setTimeout(connectWS, 3000); };
@@ -345,6 +669,10 @@ function connectWS() {
 function handleMessage(d) {
   if (d.type === 'status') applyStatus(d);
   if (d.type === 'meta')   applyMeta(d);
+}
+async function refreshStatus() {
+  const r = await apiFetch('/api/status');
+  applyStatus(await r.json());
 }
 function applyStatus(d) {
   playing   = d.playing;
@@ -358,17 +686,20 @@ function applyStatus(d) {
   document.getElementById('wifi-label').textContent =
     d.wifiConnected ? (d.ssid || 'Verbunden') : (d.apMode ? 'AP-Modus' : 'Getrennt');
   document.getElementById('ip-badge').textContent = d.ip ? 'IP: ' + d.ip : '';
-  if (d.amplifier)
-    document.getElementById('amp-badge').textContent =
-      d.amplifier + (d.version ? '  \u00b7  v' + d.version : '');
-  document.getElementById('now-station').textContent = d.station || '\u2014';
-  if (!d.title) document.getElementById('now-meta').textContent = '';
+  document.getElementById('now-station').textContent   = d.station || '\u2014';
+  document.getElementById('now-station-x').textContent = d.station || '\u2014';
+  if (!d.title) { document.getElementById('now-meta').textContent = ''; document.getElementById('now-meta-x').textContent = ''; }
+  else          { document.getElementById('now-meta').textContent = d.title; document.getElementById('now-meta-x').textContent = d.title; }
   document.getElementById('eq-bars').classList.toggle('active', d.playing);
-  const sl = document.getElementById('vol-slider');
-  if (!sl.matches(':active')) sl.value = d.volume ?? 10;
-  document.getElementById('vol-pct').textContent = (d.volPct ?? 0) + '%';
-  updateSliderBg(sl, true);
-  document.getElementById('btn-playstop').textContent = d.playing ? '\u25a0 Stop' : '\u25b6 Play';
+  [['vol-slider','vol-pct'],['vol-slider-x','vol-pct-x']].forEach(([sId,pId]) => {
+    const sl = document.getElementById(sId);
+    if (!sl.matches(':active')) sl.value = d.volume ?? 10;
+    document.getElementById(pId).textContent = (d.volPct ?? 0) + '%';
+    updateSliderBg(sl);
+  });
+  const label = d.playing ? '\u25a0 Stop' : '\u25b6 Play';
+  document.getElementById('btn-playstop').textContent   = label;
+  document.getElementById('btn-playstop-x').textContent = label;
   const sq = document.getElementById('stream-quality');
   const br = d.bitrate || 0;
   if (br > 0 && d.playing) {
@@ -377,26 +708,41 @@ function applyStatus(d) {
   } else sq.textContent = '';
   document.querySelectorAll('.station-item,.btn-cstation').forEach(el =>
     el.classList.toggle('active', parseInt(el.dataset.id) === currentId));
+  document.getElementById('info-ip').textContent   = d.ip || '\u2014';
+  document.getElementById('info-ssid').textContent = d.ssid || (d.apMode ? 'AP-Modus' : '\u2014');
+  document.getElementById('info-version').textContent = d.version ? 'v' + d.version : '\u2014';
+  document.getElementById('debug-toggle').checked = !!d.debugEnabled;
 }
 function applyMeta(d) {
-  if (d.station) document.getElementById('now-station').textContent = d.station;
-  if (d.title)   document.getElementById('now-meta').textContent    = d.title;
+  if (d.station) { document.getElementById('now-station').textContent = d.station; document.getElementById('now-station-x').textContent = d.station; }
+  if (d.title)   { document.getElementById('now-meta').textContent    = d.title;   document.getElementById('now-meta-x').textContent    = d.title; }
 }
 
-// Station List
+// ================================================================
+//  Sender
+// ================================================================
 async function loadStations() {
-  const r    = await fetch('/api/stations');
+  const r    = await apiFetch('/api/stations');
   const data = await r.json();
   renderStations(data.stations || []);
 }
 function renderStations(stations) {
-  const list  = document.getElementById('station-list');
-  const clist = document.getElementById('compact-station-list');
+  const listHome = document.getElementById('station-list-home');
+  const listSet  = document.getElementById('station-list-settings');
+  const clist    = document.getElementById('compact-station-list');
   if (!stations.length) {
     const msg = '<div style="color:var(--muted);font-size:.85rem">Keine Sender gespeichert.</div>';
-    list.innerHTML = msg; clist.innerHTML = msg; return;
+    listHome.innerHTML = msg; listSet.innerHTML = msg; clist.innerHTML = msg; return;
   }
-  list.innerHTML = stations.map(s =>
+  listHome.innerHTML = stations.map(s =>
+    '<div class="station-item ' + (s.id === currentId ? 'active' : '') + '" data-id="' + s.id + '">' +
+    '<div class="station-info">' +
+    '<div class="station-name">' + esc(s.name) + '</div>' +
+    '<div class="station-genre">' + esc(s.genre || '') + '</div>' +
+    '</div>' +
+    '<button class="btn-play-sm" title="Abspielen" onclick="playStation(' + s.id + ')">\u25b6</button>' +
+    '</div>').join('');
+  listSet.innerHTML = stations.map(s =>
     '<div class="station-item ' + (s.id === currentId ? 'active' : '') + '" data-id="' + s.id + '">' +
     '<div class="station-info">' +
     '<div class="station-name">' + esc(s.name) + '</div>' +
@@ -412,7 +758,8 @@ function renderStations(stations) {
 }
 async function playStation(id) {
   currentId = id; playing = true;
-  document.getElementById('btn-playstop').textContent = '\u25a0 Stop';
+  document.getElementById('btn-playstop').textContent   = '\u25a0 Stop';
+  document.getElementById('btn-playstop-x').textContent = '\u25a0 Stop';
   document.querySelectorAll('.station-item,.btn-cstation').forEach(el =>
     el.classList.toggle('active', parseInt(el.dataset.id) === id));
   await api('/api/play/' + id);
@@ -421,7 +768,7 @@ async function playStation(id) {
 async function deleteStation(id, e) {
   e.stopPropagation();
   if (!confirm('Sender l\u00f6schen?')) return;
-  const r = await fetch('/api/stations/' + id, { method: 'DELETE' });
+  const r = await apiFetch('/api/stations/' + id, { method: 'DELETE' });
   const d = await r.json();
   if (d.ok) { toast('Sender gel\u00f6scht'); loadStations(); }
   else toast('Fehler beim L\u00f6schen', true);
@@ -431,22 +778,20 @@ function openEdit(btn) {
   document.getElementById('edit-name').value  = btn.dataset.name;
   document.getElementById('edit-url').value   = btn.dataset.url;
   document.getElementById('edit-genre').value = btn.dataset.genre;
-  document.getElementById('edit-modal').classList.add('open');
-  document.getElementById('edit-name').focus();
+  openModal('edit-modal');
 }
-function closeEdit() { document.getElementById('edit-modal').classList.remove('open'); }
 async function saveEdit() {
   const id    = parseInt(document.getElementById('edit-id').value);
   const name  = document.getElementById('edit-name').value.trim();
   const url   = document.getElementById('edit-url').value.trim();
   const genre = document.getElementById('edit-genre').value.trim();
   if (!name || !url) { toast('Name und URL erforderlich', true); return; }
-  const r = await fetch('/api/stations/update', {
+  const r = await apiFetch('/api/stations/update', {
     method: 'POST', headers: {'Content-Type':'application/json'},
     body: JSON.stringify({ id, name, url, genre })
   });
   const d = await r.json();
-  if (d.ok) { toast('Gespeichert \u2713'); closeEdit(); loadStations(); }
+  if (d.ok) { toast('Gespeichert \u2713'); closeModal('edit-modal'); loadStations(); }
   else toast('Fehler beim Speichern', true);
 }
 async function addStation() {
@@ -454,7 +799,7 @@ async function addStation() {
   const url   = document.getElementById('add-url').value.trim();
   const genre = document.getElementById('add-genre').value.trim();
   if (!name || !url) { toast('Name und URL erforderlich', true); return; }
-  const r = await fetch('/api/stations', {
+  const r = await apiFetch('/api/stations', {
     method: 'POST', headers: {'Content-Type':'application/json'},
     body: JSON.stringify({ name, url, genre })
   });
@@ -466,82 +811,58 @@ async function addStation() {
   } else toast('Fehler: ' + (d.error || ''), true);
 }
 
-// Controls
+// ================================================================
+//  Wiedergabe / Lautstärke
+// ================================================================
 function togglePlay() {
-  const btn = document.getElementById('btn-playstop');
   if (playing) {
-    playing = false; btn.textContent = '\u25b6 Play'; btn.disabled = true;
-    fetch('/api/stop').finally(() => { btn.disabled = false; });
+    playing = false;
+    document.getElementById('btn-playstop').textContent   = '\u25b6 Play';
+    document.getElementById('btn-playstop-x').textContent = '\u25b6 Play';
+    api('/api/stop');
   } else {
     if (currentId == null) return;
-    playing = true; btn.textContent = '\u25a0 Stop'; btn.disabled = true;
-    fetch('/api/play/' + currentId).finally(() => { btn.disabled = false; });
+    playing = true;
+    document.getElementById('btn-playstop').textContent   = '\u25a0 Stop';
+    document.getElementById('btn-playstop-x').textContent = '\u25a0 Stop';
+    api('/api/play/' + currentId);
   }
 }
-
-// Volume
-const volSlider = document.getElementById('vol-slider');
-volSlider.addEventListener('input', () => {
-  document.getElementById('vol-pct').textContent =
-    Math.round(volSlider.value / volSlider.max * 100) + '%';
-  updateSliderBg(volSlider, true);
-});
-volSlider.addEventListener('change', () => {
-  fetch('/api/volume', {
-    method: 'POST', headers: {'Content-Type':'application/json'},
-    body: JSON.stringify({ volume: parseInt(volSlider.value) })
+function stepVolume(dir) {
+  const sl = document.getElementById('vol-slider');
+  let v = parseInt(sl.value) + dir;
+  v = Math.max(0, Math.min(21, v));
+  sl.value = v;
+  setVolume(v);
+}
+[['vol-slider','vol-pct'],['vol-slider-x','vol-pct-x']].forEach(([sId,pId]) => {
+  const sl = document.getElementById(sId);
+  sl.addEventListener('input', () => {
+    document.getElementById(pId).textContent = Math.round(sl.value / sl.max * 100) + '%';
+    updateSliderBg(sl);
+    // Beide Slider synchron halten
+    const other = document.getElementById(sId === 'vol-slider' ? 'vol-slider-x' : 'vol-slider');
+    other.value = sl.value;
+    document.getElementById(sId === 'vol-slider' ? 'vol-pct-x' : 'vol-pct').textContent = sl.textContent;
+    updateSliderBg(other);
   });
+  sl.addEventListener('change', () => setVolume(parseInt(sl.value)));
 });
-function updateSliderBg(el, fromLeft) {
-  if (fromLeft) {
-    const pct = (el.value / el.max) * 100;
-    el.style.background = 'linear-gradient(to right, var(--accent) ' + pct + '%, var(--bg3) ' + pct + '%)';
-  } else {
-    const v    = parseInt(el.value);
-    const mn   = parseInt(el.min);          // -10
-    const mx   = parseInt(el.max);          // +6
-    const span = mx - mn;                   // 16
-    const zero = ((0 - mn) / span * 100).toFixed(1); // Null-Punkt in % (62.5%)
-    const pct  = ((v - mn) / span * 100).toFixed(1); // Slider-Position in %
-    if (v === 0) {
-      el.style.background = 'var(--bg3)';
-    } else if (v > 0) {
-      el.style.background = 'linear-gradient(to right, var(--bg3) ' + zero + '%, var(--accent2) ' + zero + '%, var(--accent2) ' + pct + '%, var(--bg3) ' + pct + '%)';
-    } else {
-      el.style.background = 'linear-gradient(to right, var(--bg3) ' + pct + '%, var(--danger) ' + pct + '%, var(--danger) ' + zero + '%, var(--bg3) ' + zero + '%)';
-    }
-  }
-}
-
-// WiFi
-async function saveWifi() {
-  const ssid = document.getElementById('wifi-ssid').value.trim();
-  const pass = document.getElementById('wifi-pass').value;
-  if (!ssid) { toast('SSID erforderlich', true); return; }
-  const r = await fetch('/api/wifi', {
+async function setVolume(vol) {
+  await apiFetch('/api/volume', {
     method: 'POST', headers: {'Content-Type':'application/json'},
-    body: JSON.stringify({ ssid, pass })
+    body: JSON.stringify({ volume: vol })
   });
-  const d = await r.json();
-  toast(d.ok ? 'Verbinde\u2026 IP wird gleich angezeigt' : 'Fehler', !d.ok);
+  refreshStatus();
 }
-async function resetWifi() {
-  if (!confirm('WLAN-Daten l\u00f6schen und in AP-Modus wechseln?')) return;
-  await fetch('/api/wifi/reset', { method: 'POST' });
-  toast('AP-Modus aktiviert');
+function updateSliderBg(el) {
+  const pct = (el.value / el.max) * 100;
+  el.style.background = 'linear-gradient(to right, var(--accent) ' + pct + '%, var(--bg3) ' + pct + '%)';
 }
 
-// Expert Mode
-function toggleExpert() {
-  const panel  = document.getElementById('expert-panel');
-  const toggle = document.getElementById('expert-toggle');
-  const open   = panel.classList.toggle('open');
-  toggle.classList.toggle('open', open);
-  localStorage.setItem('iradio_expert', open ? '1' : '0');
-  if (open) loadStations();
-}
-
-// ── 15-Band Hardware-EQ ──────────────────────────────────────────────────────
+// ================================================================
+//  15-Band Hardware-EQ + Profile
+// ================================================================
 const EQ_FREQS = ['20','32','50','80','125','200','315','500','800','1k','2k','3k','5k','8k','16k'];
 const EQ_COLORS= ['#6366f1','#6366f1','#7c4df7','#7c4df7','#a855f7',
                    '#a855f7','#06b6d4','#06b6d4','#06b6d4','#06b6d4',
@@ -557,12 +878,14 @@ const EQ_PRESETS = {
   vshape:      [ 5,  4,  2,  0, -1, -2, -2, -2, -2, -1,  0,  2,  3,  4,  5],
   vocal:       [-2, -2, -1,  0,  1,  2,  3,  3,  3,  2,  2,  1,  0, -1, -2],
 };
+const EQ_PRESET_LABELS = { flat:'Flat', rock:'Rock', pop:'Pop', jazz:'Jazz', classical:'Klassik',
+  bassboost:'Bass+', trebleboost:'H\u00f6hen+', vshape:'V-Shape', vocal:'Vocal' };
 let _eqTimer = null;
 let _eq15Gains = new Array(15).fill(0);
+let _customProfiles = [];
 
 function initEQ15() {
   const wrap = document.getElementById('eq15-sliders');
-  if (!wrap) return;
   wrap.innerHTML = '';
   for (let i = 0; i < 15; i++) {
     const div = document.createElement('div');
@@ -575,6 +898,14 @@ function initEQ15() {
       '<span class="eq15-freq">' + EQ_FREQS[i] + '</span>';
     wrap.appendChild(div);
   }
+  renderPresetButtons();
+}
+function renderPresetButtons() {
+  const wrap = document.getElementById('eq-presets');
+  let html = Object.keys(EQ_PRESETS).map(key =>
+    '<button class="btn-preset" data-preset="' + key + '" onclick="applyPreset(this)">' + EQ_PRESET_LABELS[key] + '</button>').join('');
+  wrap.innerHTML = html;
+  markActivePreset();
 }
 function onEQBand(idx, el) {
   const v = parseInt(el.value);
@@ -584,9 +915,7 @@ function onEQBand(idx, el) {
   clearTimeout(_eqTimer);
   _eqTimer = setTimeout(sendEQ, 400);
 }
-function applyPreset(btn) {
-  const gains = EQ_PRESETS[btn.dataset.preset];
-  if (!gains) return;
+function setGainsUI(gains) {
   gains.forEach((v, i) => {
     _eq15Gains[i] = v;
     const sl = document.getElementById('eq15s' + i);
@@ -594,13 +923,17 @@ function applyPreset(btn) {
     const vl = document.getElementById('eq15v' + i);
     if (vl) vl.textContent = (v > 0 ? '+' : '') + v;
   });
-  document.querySelectorAll('.btn-preset').forEach(b =>
-    b.classList.toggle('active', b === btn));
+}
+function applyPreset(btn) {
+  const gains = EQ_PRESETS[btn.dataset.preset];
+  if (!gains) return;
+  setGainsUI(gains);
+  document.querySelectorAll('.btn-preset').forEach(b => b.classList.toggle('active', b === btn));
   sendEQ();
 }
 async function sendEQ() {
   try {
-    await fetch('/api/eq15', {
+    await apiFetch('/api/eq15', {
       method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify({ gains: _eq15Gains })
     });
@@ -608,27 +941,198 @@ async function sendEQ() {
 }
 async function loadEQ() {
   try {
-    const r = await fetch('/api/eq15');
+    const r = await apiFetch('/api/eq15');
     const d = await r.json();
     if (!d.ok || !d.gains) return;
-    d.gains.forEach((v, i) => {
-      _eq15Gains[i] = v;
-      const sl = document.getElementById('eq15s' + i);
-      if (sl) sl.value = v;
-      const vl = document.getElementById('eq15v' + i);
-      if (vl) vl.textContent = (v > 0 ? '+' : '') + v;
+    setGainsUI(d.gains);
+    markActivePreset();
+  } catch(e) {}
+}
+function markActivePreset() {
+  const gStr = _eq15Gains.join(',');
+  const matched = Object.entries(EQ_PRESETS).find(([,p]) => p.join(',') === gStr);
+  document.querySelectorAll('.btn-preset').forEach(b =>
+    b.classList.toggle('active', matched && b.dataset.preset === matched[0]));
+}
+
+// ── Benutzerdefinierte Profile ────────────────────────────────
+async function loadEQProfiles() {
+  const r = await apiFetch('/api/eq/profiles');
+  const d = await r.json();
+  _customProfiles = d.profiles || [];
+  renderCustomProfiles();
+}
+function renderCustomProfiles() {
+  const wrap = document.getElementById('custom-profile-list');
+  if (!_customProfiles.length) {
+    wrap.innerHTML = '<div style="color:var(--muted);font-size:.78rem">Noch keine eigenen Profile gespeichert.</div>';
+    return;
+  }
+  wrap.innerHTML = _customProfiles.map(p =>
+    '<div class="profile-row">' +
+    '<span class="profile-name">' + esc(p.name) + '</span>' +
+    '<button class="btn-play-sm" title="Anwenden" onclick="applyCustomProfile(' + p.id + ')" style="width:30px;height:30px">\u25b6</button>' +
+    '<button class="btn-edit-sm" title="Umbenennen/Aktualisieren" onclick="openProfileEdit(' + p.id + ')">\u270f</button>' +
+    '<button class="btn-del-sm" title="L\u00f6schen" onclick="deleteProfile(' + p.id + ')">\u2715</button>' +
+    '</div>').join('');
+}
+function applyCustomProfile(id) {
+  const p = _customProfiles.find(p => p.id === id);
+  if (!p) return;
+  setGainsUI(p.gains);
+  document.querySelectorAll('.btn-preset').forEach(b => b.classList.remove('active'));
+  sendEQ();
+}
+function promptSaveProfile() {
+  document.getElementById('profile-modal-title').textContent = '\u{1F3DB} Aktuellen Sound speichern';
+  document.getElementById('profile-id').value = '';
+  document.getElementById('profile-name').value = '';
+  openModal('profile-modal');
+}
+function openProfileEdit(id) {
+  const p = _customProfiles.find(p => p.id === id);
+  if (!p) return;
+  document.getElementById('profile-modal-title').textContent = '\u270f Profil bearbeiten';
+  document.getElementById('profile-id').value = p.id;
+  document.getElementById('profile-name').value = p.name;
+  openModal('profile-modal');
+}
+async function saveProfileModal() {
+  const id   = document.getElementById('profile-id').value;
+  const name = document.getElementById('profile-name').value.trim();
+  if (!name) { toast('Profilname erforderlich', true); return; }
+  const endpoint = id ? '/api/eq/profiles/update' : '/api/eq/profiles';
+  const body = id ? { id: parseInt(id), name, gains: _eq15Gains } : { name, gains: _eq15Gains };
+  const r = await apiFetch(endpoint, {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+  });
+  const d = await r.json();
+  if (d.ok) { toast('Profil gespeichert \u2713'); closeModal('profile-modal'); loadEQProfiles(); }
+  else toast('Fehler beim Speichern', true);
+}
+async function deleteProfile(id) {
+  if (!confirm('Profil l\u00f6schen?')) return;
+  const r = await apiFetch('/api/eq/profiles/' + id, { method: 'DELETE' });
+  const d = await r.json();
+  if (d.ok) { toast('Profil gel\u00f6scht'); loadEQProfiles(); }
+  else toast('Fehler beim L\u00f6schen', true);
+}
+
+// ================================================================
+//  WLAN / AP
+// ================================================================
+async function saveWifi() {
+  const ssid = document.getElementById('wifi-ssid').value.trim();
+  const pass = document.getElementById('wifi-pass').value;
+  if (!ssid) { toast('SSID erforderlich', true); return; }
+  const r = await apiFetch('/api/wifi', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ ssid, pass })
+  });
+  const d = await r.json();
+  toast(d.ok ? 'Verbinde\u2026 IP wird gleich angezeigt' : 'Fehler', !d.ok);
+}
+async function resetWifi() {
+  if (!confirm('WLAN-Daten l\u00f6schen und in AP-Modus wechseln?')) return;
+  await apiFetch('/api/wifi/reset', { method: 'POST' });
+  toast('AP-Modus aktiviert');
+}
+
+// ================================================================
+//  Debug-Logging
+// ================================================================
+async function loadDebugState() {
+  const r = await apiFetch('/api/debug/enabled');
+  const d = await r.json();
+  document.getElementById('debug-toggle').checked = !!d.enabled;
+}
+async function setDebugEnabled(enabled) {
+  await apiFetch('/api/debug/enabled', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ enabled })
+  });
+  toast(enabled ? 'Debug-Logging aktiviert' : 'Debug-Logging deaktiviert');
+}
+
+// ================================================================
+//  Export / Import
+// ================================================================
+async function exportBackup() {
+  const r = await apiFetch('/api/export');
+  const d = await r.json();
+  const blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'iradio-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('Sicherung heruntergeladen \u2713');
+}
+async function importBackup() {
+  const file = document.getElementById('import-file').files[0];
+  if (!file) { toast('Bitte zuerst eine Datei w\u00e4hlen', true); return; }
+  try {
+    const text = await file.text();
+    const json = JSON.parse(text);
+    if (!confirm('Sicherung importieren? Bestehende Sender und EQ-Profile werden ersetzt.')) return;
+    const r = await apiFetch('/api/import', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(json)
     });
-    // Preset abgleichen
-    const gStr = _eq15Gains.join(',');
-    const matched = Object.entries(EQ_PRESETS).find(([,p]) => p.join(',') === gStr);
-    document.querySelectorAll('.btn-preset').forEach(b =>
-      b.classList.toggle('active', matched && b.dataset.preset === matched[0]));
-    if (!matched) document.querySelector('.btn-preset[data-preset="flat"]')?.classList.remove('active');
+    const d = await r.json();
+    if (d.ok) {
+      toast('Import erfolgreich \u2713');
+      loadStations(); loadEQProfiles(); loadEQ(); loadDebugState(); refreshStatus();
+    } else toast('Import fehlgeschlagen', true);
+  } catch (e) { toast('Ung\u00fcltige JSON-Datei', true); }
+}
+
+// ================================================================
+//  Info-Tab / Changelog
+// ================================================================
+const CHANGELOG = [
+  { v: '3.0.0', items: [
+    'Nur noch TAS5805M – kompletter MAX98357A-Code entfernt',
+    'Web-Interface komplett neu: Bottom-Tabbar (Home / Expert / Settings / Info)',
+    'Eigene, speicherbare 15-Band-EQ-Profile zusätzlich zu Genre-Presets',
+    'Debug-Logging über die Oberfläche an-/abschaltbar',
+    'Export/Import aller Einstellungen als JSON-Datei',
+  ]},
+  { v: '2.1.0', items: [
+    '15-Band Hardware-EQ für TAS5805M (Biquad-Filter, ±15 dB, Book 0xAA)',
+    'DebugLog-Modul mit Live-Debug-Seite unter /debug',
+  ]},
+  { v: '2.0.1', items: [
+    'Bugfix: TAS5805M I²C-Adresse korrigiert (0x2C → 0x2F)',
+  ]},
+  { v: '2.0.0', items: [
+    'TAS5805MPWPR-Unterstützung für eigene iRadio-Platine',
+    'Stereo-Betrieb, Display-Pins für eigene Platine',
+  ]},
+  { v: '1.3.0', items: [ 'OTA Filesystem-Update, Sender-Editieren im Web-UI' ] },
+  { v: '1.2.0', items: [ 'OTA-Firmware-Update über Web-Interface' ] },
+  { v: '1.1.0', items: [ 'Teilrender-Display-Strategie, Bitrate-Qualitätsbalken' ] },
+  { v: '1.0.0', items: [ 'Erstveröffentlichung' ] },
+];
+function renderChangelog() {
+  document.getElementById('changelog-list').innerHTML = CHANGELOG.map(c =>
+    '<div class="changelog-entry"><div class="changelog-ver">v' + c.v + '</div><ul>' +
+    c.items.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul></div>').join('');
+}
+async function loadInfo() {
+  try {
+    const r = await apiFetch('/api/status');
+    const d = await r.json();
+    document.getElementById('info-version').textContent = d.version ? 'v' + d.version : 'v' + FW_VERSION_FALLBACK;
+    document.getElementById('info-amp').textContent = d.amplifier || 'TAS5805M';
+    document.getElementById('info-ip').textContent = d.ip || '\u2014';
+    document.getElementById('info-ssid').textContent = d.ssid || '\u2014';
   } catch(e) {}
 }
 
-// OTA
+// ================================================================
+//  OTA
+// ================================================================
 function otaUpload() {
+  if (DEMO) { toast('OTA-Update ist im Demo-Modus nicht verf\u00fcgbar', true); return; }
   const fwFile = document.getElementById('ota-file').files[0];
   const fsFile = document.getElementById('ota-fs-file').files[0];
   if (!fwFile && !fsFile) { toast('Bitte mindestens eine .bin-Datei w\u00e4hlen', true); return; }
@@ -684,11 +1188,15 @@ function otaUpload() {
   }
 }
 
-// Helpers
-async function api(url) { try { await fetch(url); } catch(e) {} }
+// ================================================================
+//  Helpers
+// ================================================================
+async function api(url) { try { await apiFetch(url); await refreshStatus(); } catch(e) {} }
 function esc(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 let _toastTimer;
 function toast(msg, isErr = false) {
   const el = document.getElementById('toast');
@@ -699,20 +1207,21 @@ function toast(msg, isErr = false) {
   _toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
 }
 
-// Init
+// ================================================================
+//  Init
+// ================================================================
+document.getElementById('demo-banner').classList.toggle('show', DEMO);
+renderChangelog();
+initEQ15();
 connectWS();
 loadStations();
-initEQ15();
+loadEQProfiles();
 loadEQ();
-fetch('/api/status').then(r => r.json()).then(applyStatus).catch(() => {});
-if (localStorage.getItem('iradio_expert') === '1') {
-  document.getElementById('expert-panel').classList.add('open');
-  document.getElementById('expert-toggle').classList.add('open');
-}
+loadDebugState();
+refreshStatus();
+const savedTab = localStorage.getItem('iradio_tab');
+if (savedTab) switchTab(savedTab);
 </script>
 
-<footer style="text-align:center;padding:6px 0 10px;font-size:0.7rem;color:#555;letter-spacing:.04em;">
-  iRadio v2.1.0 &bull; 2026-07-25
-</footer>
 </body>
 </html>

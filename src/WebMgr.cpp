@@ -183,42 +183,13 @@ tick();
     );
     _server.addHandler(setVolume);
 
-    // ── GET /api/eq ─────────────────────────────────────────
-    _server.on("/api/eq", HTTP_GET, [this](AsyncWebServerRequest* req) {
-        JsonDocument doc;
-        doc["ok"]     = true;
-        doc["bass"]   = _audio.getEQBass();
-        doc["mid"]    = _audio.getEQMid();
-        doc["treble"] = _audio.getEQTreble();
-        String out;
-        serializeJson(doc, out);
-        req->send(200, "application/json", out);
-    });
-
-    // ── POST /api/eq ─────────────────────────────────────────
-    AsyncCallbackJsonWebHandler* setEQ = new AsyncCallbackJsonWebHandler(
-        "/api/eq",
-        [this](AsyncWebServerRequest* req, JsonVariant& json) {
-            int8_t bass   = (int8_t)(json["bass"]   | 0);
-            int8_t mid    = (int8_t)(json["mid"]    | 0);
-            int8_t treble = (int8_t)(json["treble"] | 0);
-            _audio.setEQ(bass, mid, treble);
-            req->send(200, "application/json", "{\"ok\":true}");
-        }
-    );
-    _server.addHandler(setEQ);
-
     // ── GET /api/eq15 (15-Band Hardware-EQ) ─────────────────
     _server.on("/api/eq15", HTTP_GET, [this](AsyncWebServerRequest* req) {
         JsonDocument doc;
         doc["ok"] = true;
         JsonArray arr = doc["gains"].to<JsonArray>();
         for (uint8_t i = 0; i < 15; i++)
-#ifdef AMPLIFIER_TAS5805
             arr.add(_audio.getHWEQGain(i));
-#else
-            arr.add(0);
-#endif
         String out;
         serializeJson(doc, out);
         req->send(200, "application/json", out);
@@ -236,13 +207,138 @@ tick();
             int8_t gains[15];
             for (uint8_t i = 0; i < 15; i++)
                 gains[i] = (int8_t)constrain((int)(arr[i] | 0), -15, 15);
-#ifdef AMPLIFIER_TAS5805
             _audio.setHWEQ(gains);
-#endif
             req->send(200, "application/json", "{\"ok\":true}");
         }
     );
     _server.addHandler(setEQ15);
+
+    // ── GET /api/eq/profiles (benutzerdefinierte EQ-Profile) ──
+    _server.on("/api/eq/profiles", HTTP_GET, [this](AsyncWebServerRequest* req) {
+        req->send(200, "application/json", _eqProfiles.toJson());
+    });
+
+    // ── POST /api/eq/profiles/update (vor add registrieren – Prefix-Match) ──
+    AsyncCallbackJsonWebHandler* editEQProfile = new AsyncCallbackJsonWebHandler(
+        "/api/eq/profiles/update",
+        [this](AsyncWebServerRequest* req, JsonVariant& json) {
+            JsonObject obj = json.as<JsonObject>();
+            uint8_t id   = obj["id"]   | 0;
+            String  name = obj["name"] | "";
+            JsonArray gArr = obj["gains"].as<JsonArray>();
+            int8_t gains[15] = {};
+            for (uint8_t i = 0; i < 15 && i < gArr.size(); i++)
+                gains[i] = (int8_t)constrain((int)(gArr[i] | 0), -15, 15);
+            if (_eqProfiles.update(id, name, gains)) {
+                req->send(200, "application/json", "{\"ok\":true}");
+            } else {
+                req->send(400, "application/json", "{\"ok\":false,\"error\":\"Update fehlgeschlagen\"}");
+            }
+        }
+    );
+    _server.addHandler(editEQProfile);
+
+    // ── POST /api/eq/profiles (neues Profil anlegen) ─────────
+    AsyncCallbackJsonWebHandler* addEQProfile = new AsyncCallbackJsonWebHandler(
+        "/api/eq/profiles",
+        [this](AsyncWebServerRequest* req, JsonVariant& json) {
+            JsonObject obj = json.as<JsonObject>();
+            String name = obj["name"] | "";
+            JsonArray gArr = obj["gains"].as<JsonArray>();
+            int8_t gains[15] = {};
+            for (uint8_t i = 0; i < 15 && i < gArr.size(); i++)
+                gains[i] = (int8_t)constrain((int)(gArr[i] | 0), -15, 15);
+            if (_eqProfiles.add(name, gains)) {
+                req->send(200, "application/json", "{\"ok\":true}");
+            } else {
+                req->send(400, "application/json", "{\"ok\":false,\"error\":\"Ung\u00fcltige Daten\"}");
+            }
+        }
+    );
+    _server.addHandler(addEQProfile);
+
+    // ── DELETE /api/eq/profiles/{id} ─────────────────────────
+    _server.on("^/api/eq/profiles/([0-9]+)$", HTTP_DELETE,
+        [this](AsyncWebServerRequest* req) {
+            uint8_t id = (uint8_t)req->pathArg(0).toInt();
+            if (_eqProfiles.remove(id)) {
+                req->send(200, "application/json", "{\"ok\":true}");
+            } else {
+                req->send(404, "application/json", "{\"ok\":false}");
+            }
+        }
+    );
+
+    // ── GET /api/debug/enabled ───────────────────────────────
+    _server.on("/api/debug/enabled", HTTP_GET, [](AsyncWebServerRequest* req) {
+        JsonDocument doc;
+        doc["enabled"] = DebugLog::isEnabled();
+        String out;
+        serializeJson(doc, out);
+        req->send(200, "application/json", out);
+    });
+
+    // ── POST /api/debug/enabled ──────────────────────────────
+    AsyncCallbackJsonWebHandler* setDebugEnabled = new AsyncCallbackJsonWebHandler(
+        "/api/debug/enabled",
+        [](AsyncWebServerRequest* req, JsonVariant& json) {
+            bool en = json["enabled"] | true;
+            DebugLog::setEnabled(en);
+            req->send(200, "application/json", "{\"ok\":true}");
+        }
+    );
+    _server.addHandler(setDebugEnabled);
+
+    // ── GET /api/export (Sender + EQ-Profile + Einstellungen als JSON) ──
+    _server.on("/api/export", HTTP_GET, [this](AsyncWebServerRequest* req) {
+        req->send(200, "application/json", buildExportJson());
+    });
+
+    // ── POST /api/import (Sicherung wiederherstellen) ────────
+    AsyncCallbackJsonWebHandler* importHandler = new AsyncCallbackJsonWebHandler(
+        "/api/import",
+        [this](AsyncWebServerRequest* req, JsonVariant& json) {
+            JsonObject obj = json.as<JsonObject>();
+
+            if (obj["stations"].is<JsonArray>()) {
+                JsonArray arr = obj["stations"].as<JsonArray>();
+                // Bestehende Sender löschen, dann importierte übernehmen
+                for (int i = (int)_stations.getAll().size() - 1; i >= 0; i--)
+                    _stations.remove(_stations.getAll()[i].id);
+                for (JsonObject s : arr)
+                    _stations.add(s["name"] | "", s["url"] | "", s["genre"] | "");
+            }
+
+            if (obj["eqProfiles"].is<JsonArray>()) {
+                std::vector<EQProfile> profiles;
+                for (JsonObject p : obj["eqProfiles"].as<JsonArray>()) {
+                    EQProfile prof;
+                    prof.id   = p["id"]   | 0;
+                    prof.name = p["name"].as<String>();
+                    JsonArray gArr = p["gains"].as<JsonArray>();
+                    for (uint8_t i = 0; i < 15; i++)
+                        prof.gains[i] = (i < gArr.size()) ? (int8_t)constrain((int)(gArr[i] | 0), -15, 15) : 0;
+                    profiles.push_back(prof);
+                }
+                _eqProfiles.replaceAll(profiles);
+            }
+
+            if (obj["eq15"].is<JsonArray>()) {
+                JsonArray gArr = obj["eq15"].as<JsonArray>();
+                int8_t gains[15] = {};
+                for (uint8_t i = 0; i < 15 && i < gArr.size(); i++)
+                    gains[i] = (int8_t)constrain((int)(gArr[i] | 0), -15, 15);
+                _audio.setHWEQ(gains);
+            }
+
+            if (obj["debugEnabled"].is<bool>())
+                DebugLog::setEnabled(obj["debugEnabled"].as<bool>());
+
+            req->send(200, "application/json", "{\"ok\":true}");
+            broadcastStatus();
+        }
+    );
+    _server.addHandler(importHandler);
 
     // ── POST /api/wifi ──────────────────────────────────────
     AsyncCallbackJsonWebHandler* setWifi = new AsyncCallbackJsonWebHandler(
@@ -423,13 +519,9 @@ void WebMgr::broadcastMeta(const String& station, const String& title) {
 
 String WebMgr::buildStatusJson() const {
     JsonDocument doc;
-    doc["type"]    = "status";
-    doc["version"] = FW_VERSION;
-#ifdef AMPLIFIER_TAS5805
+    doc["type"]      = "status";
+    doc["version"]   = FW_VERSION;
     doc["amplifier"] = "TAS5805M";
-#else
-    doc["amplifier"] = "MAX98357A";
-#endif
     doc["playing"] = _audio.isPlaying();
     doc["volume"]  = _audio.getVolume();
     doc["volPct"]  = _volume.getPercent();
@@ -440,10 +532,39 @@ String WebMgr::buildStatusJson() const {
     doc["apMode"]        = _wifi.isAPMode();
     doc["ip"]    = _wifi.getIP();
     doc["ssid"]  = _wifi.getSSID();
-    doc["currentIdx"] = _stations.getCurrentIndex();
+    doc["currentIdx"]   = _stations.getCurrentIndex();
+    doc["debugEnabled"] = DebugLog::isEnabled();
 
     const Station* cur = _stations.getCurrent();
     if (cur) doc["currentId"] = cur->id;
+
+    String out;
+    serializeJson(doc, out);
+    return out;
+}
+
+String WebMgr::buildExportJson() const {
+    JsonDocument doc;
+    doc["type"]    = "iradio-backup";
+    doc["version"] = FW_VERSION;
+
+    // Sender
+    JsonDocument stDoc;
+    deserializeJson(stDoc, _stations.toJson());
+    doc["stations"] = stDoc["stations"];
+
+    // EQ-Profile
+    JsonDocument eqDoc;
+    deserializeJson(eqDoc, _eqProfiles.toJson());
+    doc["eqProfiles"] = eqDoc["profiles"];
+
+    // Aktuelle 15-Band HW-EQ-Gains
+    JsonArray eq15 = doc["eq15"].to<JsonArray>();
+    for (uint8_t i = 0; i < 15; i++) eq15.add(_audio.getHWEQGain(i));
+
+    doc["volume"]       = _audio.getVolume();
+    doc["debugEnabled"] = DebugLog::isEnabled();
+    doc["ssid"]         = _wifi.getSSID();   // Passwort wird NICHT exportiert (Sicherheit)
 
     String out;
     serializeJson(doc, out);
