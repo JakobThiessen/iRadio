@@ -173,6 +173,31 @@ data/
 
 ---
 
+## Manuelles Flashen mit esptool (ohne PlatformIO)
+
+Für Nutzer, die nur die fertigen Binaries (z. B. aus einem GitHub-Release) haben und kein PlatformIO installiert ist: Board vorher manuell in den **Bootloader-Modus** versetzen (BOOT gedrückt halten + RESET), dann alle vier Dateien an den jeweiligen Flash-Adressen schreiben (Partitionstabelle: `default_16MB.csv`, 16 MB Flash):
+
+| Datei | Flash-Adresse | Inhalt |
+|---|---|---|
+| `bootloader.bin` | `0x0` | 2nd-Stage-Bootloader |
+| `partitions.bin` | `0x8000` | Partitionstabelle (`default_16MB.csv`) |
+| `firmware.bin` | `0x10000` | Firmware (App-Partition `app0`) |
+| `littlefs.bin` | `0xc90000` | Web-UI + `stations.json` (LittleFS-Partition) |
+
+```powershell
+esptool.py --chip esp32s3 --port COM7 --baud 460800 write_flash `
+  0x0      bootloader.bin `
+  0x8000   partitions.bin `
+  0x10000  firmware.bin `
+  0xc90000 littlefs.bin
+```
+
+Nach dem Flashen einmal normalen RESET drücken. Die Adressen stammen aus `platformio.ini` (`board_build.partitions = default_16MB.csv`) bzw. lassen sich jederzeit per `platformio run -t buildfs` / `platformio run` neu erzeugen (Ausgabe unter `.pio/build/esp32s3/`).
+
+> ⚠️ Seit v3.0.2 gilt `default_16MB.csv` statt `default_8MB.csv` – beim Update von einer älteren Firmware **müssen alle vier Dateien** neu geflasht werden, nicht nur `firmware.bin`, da sich sowohl die Partitionstabelle als auch die Lage der LittleFS-Partition geändert haben.
+
+---
+
 ## Senderliste bearbeiten (stations.json)
 
 Die Datei `data/stations.json` enthält alle Radiosender. Sie wird beim Start des ESP32 aus dem LittleFS geladen.
