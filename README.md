@@ -4,7 +4,7 @@
 
 # iRadio – ESP32-S3 Internet Radio
 
-![Firmware](https://img.shields.io/badge/Firmware-v3.0.2-blue.png)
+![Firmware](https://img.shields.io/badge/Firmware-v3.0.3-blue.png)
 ![Platform](https://img.shields.io/badge/Platform-ESP32--S3-green.png)
 ![Framework](https://img.shields.io/badge/Framework-Arduino%20%7C%20PlatformIO-orange.png)
 ![License](https://img.shields.io/badge/License-MIT-yellow.png)
@@ -355,6 +355,12 @@ src/config.h  →  #define FW_VERSION  "3.0.0"
 ---
 
 ## Changelog
+
+### v3.0.3
+- Bugfix: PSRAM initialisierte auf der echten Platine trotz korrekter `qio_opi`-Konfiguration nicht (`psramInit()` schlug fehl, siehe v3.0.2). Fehlende Build-Flags waren die Ursache
+  - Fix: `-DBOARD_HAS_PSRAM` und `-mfix-esp32-psram-cache-issue` zu `build_flags` in `platformio.ini` ergänzt
+  - Auf echter Hardware verifiziert: `psramFound()` meldet jetzt `true` mit ca. 8 MB (8386231 Bytes) verfügbarem PSRAM
+  - Der in v3.0.2 eingebaute 64-KB-RAM-Fallback-Puffer in `AudioPlayer::begin()` bleibt als Sicherheitsnetz bestehen (greift nur noch, falls `psramFound()` in Zukunft wieder `false` liefert), ESP32-audioI2S nutzt jetzt automatisch den großen 300-KB-PSRAM-Ringpuffer
 
 ### v3.0.2
 - Bugfix (Fortsetzung von v3.0.1): Auf der echten Platine initialisiert das Octal-PSRAM trotz korrekter `qio_opi`-Konfiguration **nicht** (`psramInit()` schlägt beim Booten fehl, sdkconfig-Option `CONFIG_SPIRAM_IGNORE_NOTFOUND` verhindert dabei zumindest einen Bootloop). ESP32-audioI2S fiel dadurch weiterhin auf den winzigen 8 KB-RAM-Eingangspuffer zurück

@@ -259,16 +259,16 @@ void AudioPlayer::begin() {
     instance = this;
 
     // Reales Modul: ESP32-S3-WROOM-1-N16R8 (laut Chip-Erkennung "Embedded
-    // PSRAM 8MB"). Trotz korrekter Board-Konfiguration (platformio.ini:
-    // board_build.arduino.memory_type = qio_opi) meldet psramInit() auf
-    // dieser Platine "fehlgeschlagen" (spiram-Init der Octal-PSRAM schlägt
-    // beim Booten fehl, sdkconfig hat CONFIG_SPIRAM_IGNORE_NOTFOUND=1, daher
-    // kein Bootloop, sondern stiller Fallback auf RAM). ESP32-audioI2S nutzt
-    // in diesem Fall nur den winzigen 8 KB-RAM-Default-Puffer (~0,5 s bei
-    // 128 kbps) – das reicht nicht, um WLAN-Jitter/Latenzspitzen abzufedern
-    // → Stottern nach ca. 1 Minute. Daher hier expliziter, größerer
-    // RAM-Fallback-Puffer (freier Heap liegt im Betrieb bei ~150-160 KB,
-    // 64 KB zusätzlich sind unkritisch).
+    // PSRAM 8MB"). Bis v3.0.2 meldete psramInit() auf dieser Platine trotz
+    // korrekter Board-Konfiguration (board_build.arduino.memory_type =
+    // qio_opi) "fehlgeschlagen". Seit v3.0.3 behoben durch die zusätzlichen
+    // build_flags -DBOARD_HAS_PSRAM und -mfix-esp32-psram-cache-issue in
+    // platformio.ini (auf echter Hardware verifiziert: psramFound()==true,
+    // ~8 MB verfügbar). Die folgende Prüfung bleibt als Sicherheitsnetz
+    // bestehen, falls PSRAM auf einer Platine doch einmal nicht gefunden
+    // wird – dann greift der 64 KB RAM-Fallback-Puffer statt des winzigen
+    // 8 KB-Default-Puffers von ESP32-audioI2S (freier Heap liegt im Betrieb
+    // bei ~150-160 KB, 64 KB zusätzlich sind unkritisch).
     bool psramOk = psramFound();
     DebugLog::addf("[Audio] PSRAM gefunden: %s (%u Bytes)",
                    psramOk ? "ja" : "NEIN", ESP.getPsramSize());
