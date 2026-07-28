@@ -4,7 +4,7 @@
 
 # iRadio – ESP32-S3 Internet Radio
 
-![Firmware](https://img.shields.io/badge/Firmware-v3.0.0-blue.png)
+![Firmware](https://img.shields.io/badge/Firmware-v3.0.2-blue.png)
 ![Platform](https://img.shields.io/badge/Platform-ESP32--S3-green.png)
 ![Framework](https://img.shields.io/badge/Framework-Arduino%20%7C%20PlatformIO-orange.png)
 ![License](https://img.shields.io/badge/License-MIT-yellow.png)
@@ -22,7 +22,7 @@ Internet-Radio auf Basis eines ESP32-S3-DevKitC-1 mit I²S-Verstärker, WS2812-L
 
 | Bauteil | Details |
 |---|---|
-| Mikrocontroller | ESP32-S3-DevKitC-1 (eingesteckt) |
+| Mikrocontroller | ESP32-S3-WROOM-1-N16R8 (16 MB Flash, 8 MB Octal-PSRAM), auf DevKitC-1 (eingesteckt) |
 | Verstärker | TAS5805MPWPR (I²S + I²C, Class-D Stereo, 10–20 W / 4–8 Ω) |
 | Lautsprecher | 2× Stereo-Klemmen |
 | LED | WS2812 extern (J5) |
@@ -330,6 +330,15 @@ src/config.h  →  #define FW_VERSION  "3.0.0"
 ---
 
 ## Changelog
+
+### v3.0.2
+- Bugfix (Fortsetzung von v3.0.1): Auf der echten Platine initialisiert das Octal-PSRAM trotz korrekter `qio_opi`-Konfiguration **nicht** (`psramInit()` schlägt beim Booten fehl, sdkconfig-Option `CONFIG_SPIRAM_IGNORE_NOTFOUND` verhindert dabei zumindest einen Bootloop). ESP32-audioI2S fiel dadurch weiterhin auf den winzigen 8 KB-RAM-Eingangspuffer zurück
+  - Fix: RAM-Eingangspuffer wird beim Fehlen von PSRAM jetzt explizit per `_audio.setBufsize(65536, -1)` auf 64 KB vergrößert (freier Heap liegt im Betrieb bei ~150–160 KB) – das federt WLAN-Jitter deutlich besser ab als der bisherige 8 KB-Default
+
+### v3.0.1
+- Bugfix: Stream stotterte nach ca. 1 Minute Spielzeit und konnte sich kaum noch fangen
+  - `WiFi.setSleep(false)` nach jedem Verbindungsaufbau: WLAN-Modem-Powersave (Default: `WIFI_PS_MIN_MODEM`) erzeugte periodische Latenzspitzen (100–300 ms) zwischen DTIM-Beacons
+  - Reales Modul ist **ESP32-S3-WROOM-1-N16R8** (16 MB Flash, 8 MB Octal-PSRAM), wurde bisher aber als PSRAM-lose Standard-Variante gebaut → PlatformIO-Board-Konfiguration korrigiert (`board_build.arduino.memory_type = qio_opi`, `default_16MB.csv`-Partitionen, 16 MB Flash-Größe). *(Hinweis: PSRAM initialisiert auf der echten Platine trotzdem nicht – siehe v3.0.2)*
 
 ### v3.0.0
 - **Breaking:** MAX98357A-Unterstützung vollständig entfernt – Firmware ist jetzt ausschließlich für die TAS5805M-Platine

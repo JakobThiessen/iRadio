@@ -25,6 +25,12 @@ void WiFiMgr::loop() {
             if (WiFi.status() == WL_CONNECTED) {
                 setStatus(WiFiStatus::CONNECTED);
                 _reconnectTries = 0;
+                // WiFi-Modem-Sleep deaktivieren: Der Power-Save-Modus (Default:
+                // WIFI_PS_MIN_MODEM) legt den Funkchip zwischen DTIM-Beacons
+                // periodisch schlafen und erzeugt dabei Latenzspitzen von
+                // 100-300 ms. Bei Audio-Streaming führt das nach kurzer Zeit
+                // zu Buffer-Underruns → Stottern, das sich kaum noch fängt.
+                WiFi.setSleep(false);
                 Serial.printf("[WiFi] Verbunden mit '%s' – IP: %s\n",
                               _ssid.c_str(), getIP().c_str());
                 MDNS.begin(MDNS_HOSTNAME);
