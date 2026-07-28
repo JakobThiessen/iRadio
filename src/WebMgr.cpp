@@ -528,6 +528,7 @@ String WebMgr::buildStatusJson() const {
     doc["station"] = sanitizeUtf8(_audio.getStationName());
     doc["title"]   = sanitizeUtf8(_audio.getMetaTitle());
     doc["bitrate"] = _audio.getBitrate();   // kbps, 0 = kein Stream
+    doc["bufferPct"] = _audio.getBufferPercent();  // 0..100, Füllstand Stream-Ringpuffer
     doc["wifiConnected"] = _wifi.isConnected();
     doc["apMode"]        = _wifi.isAPMode();
     doc["ip"]    = _wifi.getIP();

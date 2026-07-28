@@ -4,7 +4,7 @@
 
 # iRadio – ESP32-S3 Internet Radio
 
-![Firmware](https://img.shields.io/badge/Firmware-v3.0.3-blue.png)
+![Firmware](https://img.shields.io/badge/Firmware-v3.0.4-blue.png)
 ![Platform](https://img.shields.io/badge/Platform-ESP32--S3-green.png)
 ![Framework](https://img.shields.io/badge/Framework-Arduino%20%7C%20PlatformIO-orange.png)
 ![License](https://img.shields.io/badge/License-MIT-yellow.png)
@@ -355,6 +355,11 @@ src/config.h  →  #define FW_VERSION  "3.0.0"
 ---
 
 ## Changelog
+
+### v3.0.4
+- Bugfix: Stream-Aussetzer bei 96/128 kbps und stark verzögerte Reaktion auf „Stop“
+  - Ursache: `AudioPlayer::play()`/`stop()` wurden direkt aus dem Web-/AsyncTCP-Task heraus aufgerufen und riefen dabei `Audio::connecttohost()`/`stopSong()` auf, während gleichzeitig `Audio::loop()` in der Audio-Task auf Core 0 lief. ESP32-audioI2S ist **nicht thread-safe** – dieser parallele Zugriff aus zwei Tasks verursachte Race-Conditions (Aussetzer bei hoher Bitrate) und ein verzögertes, unzuverlässiges Stop-Verhalten
+  - Fix: `play()`/`stop()` legen jetzt nur noch ein Kommando in eine FreeRTOS-Queue (`AudioCommand`); die eigentliche Ausführung (`_doPlay()`/`_doStop()`) passiert ausschließlich innerhalb der Audio-Task in `AudioPlayer::loop()`, direkt vor dem nächsten `Audio::loop()`-Aufruf – Stop reagiert dadurch innerhalb von ~1 ms statt mit spürbarer Verzögerung
 
 ### v3.0.3
 - Bugfix: PSRAM initialisierte auf der echten Platine trotz korrekter `qio_opi`-Konfiguration nicht (`psramInit()` schlug fehl, siehe v3.0.2). Fehlende Build-Flags waren die Ursache

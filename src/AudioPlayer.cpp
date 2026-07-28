@@ -258,6 +258,9 @@ void AudioPlayer::tas5805ApplyHWEQ(float sampleRate) {
 void AudioPlayer::begin() {
     instance = this;
 
+    // Queue für play()/stop()-Kommandos aus dem Web-Task (siehe AudioPlayer.h).
+    _cmdQueue = xQueueCreate(4, sizeof(AudioCommand));
+
     // Reales Modul: ESP32-S3-WROOM-1-N16R8 (laut Chip-Erkennung "Embedded
     // PSRAM 8MB"). Bis v3.0.2 meldete psramInit() auf dieser Platine trotz
     // korrekter Board-Konfiguration (board_build.arduino.memory_type =
@@ -313,7 +316,32 @@ void AudioPlayer::begin() {
 }
 
 void AudioPlayer::loop() {
+    // Ausstehende play()/stop()-Kommandos zuerst abarbeiten (in dieser Task,
+    // Core 0 – niemals aus dem Web-Task heraus, siehe AudioPlayer.h). Ein
+    // STOP verdrängt dabei einen evtl. noch wartenden PLAY-Befehl nicht
+    // gesondert, es wird einfach FIFO abgearbeitet (Queue-Tiefe 4 reicht,
+    // da Nutzeraktionen nicht schneller als alle paar ms eintreffen).
+    AudioCommand cmd;
+    while (xQueueReceive(_cmdQueue, &cmd, 0) == pdTRUE) {
+        if (cmd.type == AudioCommand::Type::STOP) {
+            _doStop();
+        } else {
+            _doPlay(String(cmd.url), String(cmd.name));
+        }
+    }
+
     _audio.loop();
+
+    // Füllstand des Stream-Ringpuffers (RAM oder PSRAM, siehe begin()) für
+    // die Web-UI cachen. Nur hier berechnet (Audio-Task), da inBufferFilled()/
+    // inBufferFree() nicht aus einem anderen Task heraus gelesen werden dürfen.
+    if (_state == PlayState::PLAYING || _state == PlayState::CONNECTING) {
+        uint32_t filled = _audio.inBufferFilled();
+        uint32_t total  = filled + _audio.inBufferFree();
+        _bufferPercent  = (total > 0) ? (uint8_t)((filled * 100UL) / total) : 0;
+    } else {
+        _bufferPercent = 0;
+    }
 
     // Periodische Re-Assertion des Play-Modus:
     // Fällt der TAS5805M durch SAIF-Timeout in Hi-Z, wird er spätestens
@@ -332,12 +360,36 @@ void AudioPlayer::loop() {
 }
 
 void AudioPlayer::play(const Station& station) {
-    _stationName = station.name;
-    play(station.url);
+    AudioCommand cmd{};
+    cmd.type = AudioCommand::Type::PLAY;
+    strncpy(cmd.url, station.url.c_str(), sizeof(cmd.url) - 1);
+    strncpy(cmd.name, station.name.c_str(), sizeof(cmd.name) - 1);
+    if (xQueueSend(_cmdQueue, &cmd, 0) != pdTRUE) {
+        DebugLog::add("[Audio] Kommando-Queue voll - play() verworfen");
+    }
 }
 
 void AudioPlayer::play(const String& url) {
+    AudioCommand cmd{};
+    cmd.type = AudioCommand::Type::PLAY;
+    strncpy(cmd.url, url.c_str(), sizeof(cmd.url) - 1);
+    // Name bleibt leer -> _doPlay behält den aktuellen _stationName bei.
+    if (xQueueSend(_cmdQueue, &cmd, 0) != pdTRUE) {
+        DebugLog::add("[Audio] Kommando-Queue voll - play() verworfen");
+    }
+}
+
+void AudioPlayer::stop() {
+    AudioCommand cmd{};
+    cmd.type = AudioCommand::Type::STOP;
+    if (xQueueSend(_cmdQueue, &cmd, 0) != pdTRUE) {
+        DebugLog::add("[Audio] Kommando-Queue voll - stop() verworfen");
+    }
+}
+
+void AudioPlayer::_doPlay(const String& url, const String& name) {
     Serial.printf("[Audio] Starte Stream: %s\n", url.c_str());
+    if (name.length() > 0) _stationName = name;
     _metaTitle.clear();
     if (_bitrate != 0) {
         _bitrate = 0;
@@ -347,13 +399,14 @@ void AudioPlayer::play(const String& url) {
     _audio.connecttohost(url.c_str());
 }
 
-void AudioPlayer::stop() {
+void AudioPlayer::_doStop() {
     _audio.stopSong();
     tas5805SetPlay(false);
     if (_bitrate != 0) {
         _bitrate = 0;
         if (_onBitrate) _onBitrate(0);
     }
+    _bufferPercent = 0;
     setState(PlayState::STOPPED);
     Serial.println("[Audio] Gestoppt");
 }

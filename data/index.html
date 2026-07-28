@@ -64,6 +64,12 @@
   .qdot-green  { background: #4cdd9a; box-shadow: 0 0 5px #4cdd9a88; }
   .qdot-yellow { background: #ffd700; box-shadow: 0 0 5px #ffd70088; }
   .qdot-red    { background: #f76a6a; box-shadow: 0 0 5px #f76a6a88; }
+  #buffer-bar { display: inline-flex; gap: 1px; margin-left: 6px; vertical-align: middle; }
+  #buffer-bar span { width: 4px; height: 8px; border-radius: 1px; background: var(--muted); opacity: .25; }
+  #buffer-bar span.filled { opacity: 1; }
+  #buffer-bar span.filled.low  { background: #f76a6a; }
+  #buffer-bar span.filled.mid  { background: #ffd700; }
+  #buffer-bar span.filled.high { background: #4cdd9a; }
 
   /* Cards */
   .card { background: var(--bg2); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
@@ -246,6 +252,7 @@
       <div><span id="status-dot"></span><span id="wifi-label">Verbinde&#x2026;</span></div>
       <div id="ip-badge"></div>
       <div id="stream-quality"></div>
+      <div id="buffer-bar" title="Stream-Pufferf&#252;llstand"></div>
     </div>
   </header>
 
@@ -545,6 +552,7 @@ function demoStatus() {
     playing: demo.playing, volume: demo.volume, volPct: Math.round(demo.volume / 21 * 100),
     station: demo.playing && cur ? cur.name : '', title: demo.playing ? 'Demo-Titel \u2013 Beispiel-Interpret' : '',
     bitrate: demo.playing ? 128 : 0,
+    bufferPct: demo.playing ? 78 : 0,
     wifiConnected: demo.wifiConnected, apMode: demo.apMode, ip: demo.ip, ssid: demo.ssid,
     currentIdx: Math.max(0, demo.stations.findIndex(s => s.id === demo.currentId)),
     currentId: demo.currentId, debugEnabled: demo.debugEnabled,
@@ -706,6 +714,19 @@ function applyStatus(d) {
     const cls = br >= 128 ? 'qdot-green' : br >= 64 ? 'qdot-yellow' : 'qdot-red';
     sq.innerHTML = '<span class="qdot ' + cls + '"></span>' + br + '\u00a0kb/s';
   } else sq.textContent = '';
+  const bufBar = document.getElementById('buffer-bar');
+  if (d.playing) {
+    const pct    = Math.max(0, Math.min(100, d.bufferPct || 0));
+    const filled = Math.round(pct / 10);
+    const lvlCls = pct >= 60 ? 'high' : pct >= 25 ? 'mid' : 'low';
+    let html = '';
+    for (let i = 0; i < 10; i++)
+      html += '<span class="' + (i < filled ? 'filled ' + lvlCls : '') + '"></span>';
+    bufBar.innerHTML = html;
+    bufBar.title = 'Stream-Pufferf\u00fcllstand: ' + pct + '%';
+  } else {
+    bufBar.innerHTML = '';
+  }
   document.querySelectorAll('.station-item,.btn-cstation').forEach(el =>
     el.classList.toggle('active', parseInt(el.dataset.id) === currentId));
   document.getElementById('info-ip').textContent   = d.ip || '\u2014';

@@ -7,10 +7,24 @@
 #include <Audio.h>
 #include <Preferences.h>
 #include <Wire.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/queue.h>
 #include "config.h"
 #include "StationMgr.h"
 
 enum class PlayState { STOPPED, CONNECTING, PLAYING, ERROR };
+
+// ESP32-audioI2S ist NICHT thread-safe: connecttohost()/stopSong() dürfen
+// nur aus derselben Task aufgerufen werden, die auch loop() pumpt (hier:
+// audioTask auf Core 0). play()/stop() werden aber aus dem Web-/AsyncTCP-
+// Task-Kontext aufgerufen -> daher über eine Queue in die Audio-Task
+// entkoppeln (verhindert Race-Conditions, die u.a. für Stottern bei hohen
+// Bitraten und ein verzögertes Stop-Verhalten verantwortlich waren).
+struct AudioCommand {
+    enum class Type : uint8_t { PLAY, STOP } type;
+    char url[256];
+    char name[64];
+};
 
 class AudioPlayer {
 public:
@@ -28,6 +42,7 @@ public:
     String      getStationName()   const { return _stationName; }
     String      getMetaTitle()     const { return _metaTitle; }
     uint32_t    getBitrate()       const { return _bitrate; }  // kbps, 0 = unbekannt
+    uint8_t     getBufferPercent()  const { return _bufferPercent; }  // 0..100, Füllstand Stream-Ringpuffer
 
     void setVolume(uint8_t vol);    // 0..21
     uint8_t getVolume() const { return _volume; }
@@ -53,6 +68,14 @@ private:
     PlayState _state        = PlayState::STOPPED;
     uint8_t   _volume       = 10;
     uint32_t  _bitrate      = 0;  // kbps
+    uint8_t   _bufferPercent = 0; // Füllstand des Stream-Ringpuffers (0..100), nur in loop() aktualisiert
+
+    // Command-Queue: play()/stop() (aufgerufen aus dem Web-Task) legen hier
+    // nur ein Kommando ab; die tatsächliche Ausführung (_audio.connecttohost()/
+    // stopSong()) passiert ausschließlich in loop() (Audio-Task, Core 0).
+    QueueHandle_t _cmdQueue = nullptr;
+    void _doPlay(const String& url, const String& name);
+    void _doStop();
 
     // ── TAS5805M I²C-Hilfsfunktionen ────────────────────────
     void     tas5805Begin();                           // Startup-Sequenz
