@@ -44,7 +44,7 @@ public:
     uint32_t    getBitrate()       const { return _bitrate; }  // kbps, 0 = unbekannt
     uint8_t     getBufferPercent()  const { return _bufferPercent; }  // 0..100, Füllstand Stream-Ringpuffer
 
-    void setVolume(uint8_t vol);    // 0..21
+    void setVolume(uint8_t vol);    // 0..100 % (siehe VOLUME_MIN_DB/VOLUME_MAX_DB in config.h)
     uint8_t getVolume() const { return _volume; }
 
     // 15-Band Hardware-EQ (TAS5805M Biquad-Filter in Book 0xAA)

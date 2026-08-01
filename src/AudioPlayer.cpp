@@ -311,7 +311,7 @@ void AudioPlayer::begin() {
         _hwEQGains[5], _hwEQGains[6], _hwEQGains[7],  _hwEQGains[8],  _hwEQGains[9],
         _hwEQGains[10],_hwEQGains[11],_hwEQGains[12], _hwEQGains[13], _hwEQGains[14]);
 
-    _audio.setVolume(_volume);
+    setVolume(_volume);
     Serial.println("[Audio] I²S initialisiert");
 }
 
@@ -412,8 +412,18 @@ void AudioPlayer::_doStop() {
 }
 
 void AudioPlayer::setVolume(uint8_t vol) {
-    _volume = constrain(vol, 0, 21);
-    _audio.setVolume(_volume);
+    _volume = constrain(vol, 0, 100);
+
+    // ESP32-audioI2S bleibt immer auf vollem Software-Pegel - die eigentliche
+    // Lautstärkeregelung übernimmt der TAS5805M per Hardware-DVC (0,5 dB
+    // Schritte -> echte 1 %-Auflösung statt der 22 groben Software-Stufen).
+    _audio.setVolume(21);
+
+    if (!_tas5805Ready) return;
+    float dB  = VOLUME_MIN_DB + (_volume / 100.0f) * (VOLUME_MAX_DB - VOLUME_MIN_DB);
+    int   reg = (_volume == 0) ? 0xFF                       // echte Stille
+                                : (int)roundf(48.0f - dB * 2.0f);  // 0x30=0dB, 0.5dB/LSB
+    tas5805WriteReg(0x4C, (uint8_t)constrain(reg, 0, 254));
 }
 
 void AudioPlayer::setHWEQ(const int8_t gains[15]) {
@@ -517,12 +527,14 @@ void audio_showstreamtitle(const char* info) {
 
 void audio_eof_stream(const char* info) {
     Serial.printf("[Audio] Stream-Ende: %s\n", info);
+    DebugLog::addf("[Audio] Stream-Ende/Aussetzer: %s", info);
     if (AudioPlayer::instance)
         AudioPlayer::instance->setState(PlayState::ERROR);
 }
 
 void audio_error_on_id3(const char* info) {
     Serial.printf("[Audio] ID3-Fehler: %s\n", info);
+    DebugLog::addf("[Audio] ID3-Fehler: %s", info);
 }
 
 // Direkter Bitrate-Callback der Audio-Library (manche Versionen)

@@ -4,7 +4,7 @@
 // ============================================================
 
 // ── Firmware-Version ────────────────────────────────────────
-#define FW_VERSION      "4.0.0"
+#define FW_VERSION      "4.1.0"
 #define DEVICE_NAME     "iRadio"
 
 // ── I²S-Bus ──────────────────────────────────────────────────
@@ -39,7 +39,15 @@
 #define POT_SAMPLES     16   // Moving-Average-Tiefe
 #define POT_HYSTERESIS  15   // ADC-Ticks Totzone gegen Jitter
 #define VOLUME_MIN      0
-#define VOLUME_MAX      21   // ESP32-audioI2S Skalierung 0..21
+#define VOLUME_MAX      100  // Lautstaerke in Prozent (0..100)
+
+// ── TAS5805M Hardware-Lautstärkeregelung (DIG_VOL_CTL, Reg 0x4C) ─────
+//   ESP32-audioI2S bietet nur 22 Software-Stufen (0..21, ~4,8 %-Schritte,
+//   spürbar grob). Die eigentliche Lautstärke wird daher direkt im
+//   Verstärker-Chip per I²C geregelt (0,5 dB pro LSB, Reg 0x30 = 0 dB)
+//   → echte 1 %-Auflösung für Web-Slider, Taster und Poti.
+#define VOLUME_MIN_DB   -60.0f   // Dämpfung bei 0 %
+#define VOLUME_MAX_DB     0.0f   // 0 dBFS bei 100 %
 
 // ── Display – 1.5" RGB OLED SSD1351 (SPI) ──────────────────
 #define DISPLAY_ENABLED true

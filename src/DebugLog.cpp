@@ -5,11 +5,13 @@
 #include "config.h"
 #include <Preferences.h>
 #include <stdarg.h>
+#include <esp_log.h>
 
 String DebugLog::_lines[DebugLog::CAPACITY];
 size_t DebugLog::_head    = 0;
 size_t DebugLog::_count   = 0;
 bool   DebugLog::_enabled = true;
+vprintf_like_t DebugLog::_origVprintf = nullptr;
 
 void DebugLog::begin() {
     Preferences prefs;
@@ -58,4 +60,40 @@ String DebugLog::getAll() {
         out += "\n";
     }
     return out;
+}
+
+void DebugLog::clear() {
+    for (size_t i = 0; i < CAPACITY; i++) _lines[i] = String();
+    _head  = 0;
+    _count = 0;
+}
+
+int DebugLog::logHook(const char* fmt, va_list args) {
+    char buf[256];
+    va_list copy;
+    va_copy(copy, args);
+    vsnprintf(buf, sizeof(buf), fmt, copy);
+    va_end(copy);
+
+    // Nur Zeilen im ESP-IDF-Log-Format "E (12345) tag: message" bzw.
+    // "W (...)" persistieren (Fehler/Warnungen), Rest bleibt nur auf Serial.
+    for (const char* p = buf; *p; p++) {
+        if ((p[0] == 'E' || p[0] == 'W') && p[1] == ' ' && p[2] == '(') {
+            const char* end = p;
+            while (*end && *end != '\r' && *end != '\n' && *end != '\033') end++;
+            char line[160];
+            size_t len = (size_t)(end - p);
+            if (len >= sizeof(line)) len = sizeof(line) - 1;
+            memcpy(line, p, len);
+            line[len] = '\0';
+            addf("[ESP-%c] %s", p[0], line);
+            break;
+        }
+    }
+
+    return _origVprintf ? _origVprintf(fmt, args) : 0;
+}
+
+void DebugLog::installLogHook() {
+    _origVprintf = esp_log_set_vprintf(logHook);
 }

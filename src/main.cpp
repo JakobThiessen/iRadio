@@ -73,6 +73,7 @@ void setup() {
     delay(1500);
     Serial.printf("\n\n=== %s v%s ===\n", DEVICE_NAME, FW_VERSION);
     DebugLog::begin();   // persistierten Enable-Zustand aus NVS laden
+    DebugLog::installLogHook();  // ESP-IDF log_e/log_w (auch aus Audio-Lib) mitschneiden
     DebugLog::addf("=== %s v%s ===", DEVICE_NAME, FW_VERSION);
 
     // LED zuerst – Sofort-Feedback
@@ -142,6 +143,8 @@ void setup() {
                 ledMgr.setActiveChannel(-1);
                 displayMgr.setBitrate(0);
                 displayMgr.setStreamReady(false);
+                DebugLog::addf("[Audio] Stream-Aussetzer - WLAN RSSI: %d dBm, freier Heap: %u Bytes",
+                               WiFi.RSSI(), (unsigned)ESP.getFreeHeap());
                 break;
         }
         webMgr.broadcastStatus();
@@ -226,7 +229,7 @@ void loop() {
         && audioPlayer.getState() == PlayState::ERROR
         && millis() - lastReconnect > RECONNECT_DELAY_MS) {
         lastReconnect = millis();
-        Serial.println("[Main] Audio-Reconnect...");
+        DebugLog::addf("[Main] Audio-Reconnect (WLAN RSSI: %d dBm)", WiFi.RSSI());
         const Station* s = stationMgr.getCurrent();
         if (s) audioPlayer.play(*s);
     }

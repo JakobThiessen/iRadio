@@ -38,28 +38,53 @@ void WebMgr::setupRoutes() {
         req->send(200, "text/plain; charset=utf-8", DebugLog::getAll());
     });
 
+    // ── POST /api/debuglog/clear – Ringpuffer leeren ─────────
+    _server.on("/api/debuglog/clear", HTTP_POST, [](AsyncWebServerRequest* req) {
+        DebugLog::clear();
+        req->send(200, "text/plain", "ok");
+    });
+
     // ── GET /debug – einfache Live-Log-Seite (kein Serial-Monitor nötig) ──
     _server.on("/debug", HTTP_GET, [](AsyncWebServerRequest* req) {
         static const char page[] PROGMEM = R"HTML(<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>iRadio Debug-Log</title>
 <style>
 body{background:#111;color:#0f0;font-family:monospace;margin:0;padding:8px;}
-pre{white-space:pre-wrap;word-break:break-all;font-size:13px;line-height:1.4;}
-h3{color:#0ff;font-family:sans-serif;}
+pre{white-space:pre-wrap;word-break:break-all;font-size:13px;line-height:1.4;margin:0;}
+h3{color:#0ff;font-family:sans-serif;display:inline-block;margin:0 12px 8px 0;}
+.err{color:#f33;font-weight:bold;}
+.warn{color:#fc3;}
+button{background:#222;color:#0ff;border:1px solid #0ff;border-radius:4px;padding:4px 10px;font-family:sans-serif;cursor:pointer;}
+button:active{background:#0ff;color:#111;}
 </style></head><body>
 <h3>iRadio Debug-Log (Auto-Refresh 1s)</h3>
+<button id="clearBtn">Log leeren</button>
 <pre id="log">lade...</pre>
 <script>
+function escapeHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function colorize(text){
+  return text.split('\n').map(line => {
+    const esc = escapeHtml(line);
+    if (/\[ESP-E\]|FEHLER|Fehler|Stream-Ende|Aussetzer/.test(line)) return '<span class="err">'+esc+'</span>';
+    if (/\[ESP-W\]|Reconnect|WARN/.test(line)) return '<span class="warn">'+esc+'</span>';
+    return esc;
+  }).join('\n');
+}
 async function tick(){
   try{
     const r = await fetch('/api/debuglog');
     const t = await r.text();
     const el = document.getElementById('log');
     const atBottom = (window.innerHeight + window.scrollY) >= document.body.offsetHeight - 40;
-    el.textContent = t;
+    el.innerHTML = colorize(t);
     if (atBottom) window.scrollTo(0, document.body.scrollHeight);
   }catch(e){}
 }
+document.getElementById('clearBtn').addEventListener('click', async () => {
+  try{ await fetch('/api/debuglog/clear', {method:'POST'}); tick(); }catch(e){}
+});
 setInterval(tick, 1000);
 tick();
 </script>
@@ -172,9 +197,8 @@ tick();
         "/api/volume",
         [this](AsyncWebServerRequest* req, JsonVariant& json) {
             uint8_t vol = json["volume"] | 255;
-            if (vol <= 21) {
-                _volume.setVolume(vol);
-                _audio.setVolume(vol);
+            if (vol <= 100) {
+                _volume.setVolume(vol);   // löst Callback aus: setzt Audio-Lautstärke, Display, Broadcast
                 req->send(200, "application/json", "{\"ok\":true}");
             } else {
                 req->send(400, "application/json", "{\"ok\":false}");

@@ -269,7 +269,7 @@
       <div id="now-meta"></div>
       <div class="vol-row">
         <button class="vol-btn" onclick="stepVolume(-1)">&#x2212;</button>
-        <input type="range" id="vol-slider" min="0" max="21" value="10">
+        <input type="range" id="vol-slider" min="0" max="100" value="10">
         <button class="vol-btn" onclick="stepVolume(1)">&#43;</button>
         <span id="vol-pct">&#x2014;</span>
       </div>
@@ -300,7 +300,7 @@
       <div id="now-meta-x"></div>
       <div class="vol-row">
         <button class="vol-btn" onclick="stepVolume(-1)">&#x2212;</button>
-        <input type="range" id="vol-slider-x" min="0" max="21" value="10">
+        <input type="range" id="vol-slider-x" min="0" max="100" value="10">
         <button class="vol-btn" onclick="stepVolume(1)">&#43;</button>
         <span id="vol-pct-x">&#x2014;</span>
       </div>
@@ -559,7 +559,7 @@ function demoStatus() {
   const cur = demo.stations.find(s => s.id === demo.currentId);
   return {
     type: 'status', version: FW_VERSION_FALLBACK, amplifier: 'TAS5805M',
-    playing: demo.playing, volume: demo.volume, volPct: Math.round(demo.volume / 21 * 100),
+    playing: demo.playing, volume: demo.volume, volPct: demo.volume,
     station: demo.playing && cur ? cur.name : '', title: demo.playing ? 'Demo-Titel \u2013 Beispiel-Interpret' : '',
     bitrate: demo.playing ? 128 : 0,
     bufferPct: demo.playing ? 78 : 0,
@@ -867,7 +867,7 @@ function togglePlay() {
 function stepVolume(dir) {
   const sl = document.getElementById('vol-slider');
   let v = parseInt(sl.value) + dir;
-  v = Math.max(0, Math.min(21, v));
+  v = Math.max(0, Math.min(100, v));
   sl.value = v;
   setVolume(v);
 }
@@ -1161,6 +1161,11 @@ async function setLedColor(idx, hex) {
 //  Info-Tab / Changelog
 // ================================================================
 const CHANGELOG = [
+  { v: '4.1.0', items: [
+    '/debug: \u201eLog leeren\u201c-Button + rotes/gelbes Fehler-Highlighting',
+    'ESP-IDF log_e/log_w (auch aus Audio-Lib) werden in Ringpuffer gespiegelt',
+    'Stream-Aussetzer loggen jetzt WLAN-RSSI + freien Heap f\u00fcr Ursachenanalyse',
+  ]},
   { v: '4.0.0', items: [
     'Externer WS2812-Streifen: 6 Pixel an GPIO 46 (statt 1 Pixel an GPIO 48)',
     'Erste 5 Pixel zeigen den aktiven Kanal in frei w\u00e4hlbarer Farbe (Settings)',

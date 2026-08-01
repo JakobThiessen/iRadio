@@ -4,7 +4,7 @@
 
 # iRadio – ESP32-S3 Internet Radio
 
-![Firmware](https://img.shields.io/badge/Firmware-v4.0.0-blue.png)
+![Firmware](https://img.shields.io/badge/Firmware-v4.1.0-blue.png)
 ![Platform](https://img.shields.io/badge/Platform-ESP32--S3-green.png)
 ![Framework](https://img.shields.io/badge/Framework-Arduino%20%7C%20PlatformIO-orange.png)
 ![License](https://img.shields.io/badge/License-MIT-yellow.png)
@@ -368,6 +368,11 @@ src/config.h  →  #define FW_VERSION  "3.0.0"
 ---
 
 ## Changelog
+
+### v4.1.0
+- **Neu:** `/debug`-Seite hat jetzt einen „Log leeren“-Button (`POST /api/debuglog/clear`) und stellt Fehler-/Warnzeilen farbig hervor (rot = Fehler/Aussetzer, gelb = Warnung/Reconnect)
+- **Neu:** ESP-IDF-Log-Ausgaben (`log_e`/`log_w`, auch aus der ESP32-audioI2S-Bibliothek, z. B. „Can't stuff any more in I2S“ bei Pufferunterlauf) werden per `esp_log_set_vprintf()`-Hook zusätzlich in den Debug-Ringpuffer gespiegelt (`DebugLog::installLogHook()`) statt nur auf Serial ausgegeben zu werden
+- **Neu:** Stream-Aussetzer (`audio_eof_stream`), ID3-Fehler, Reconnect-Versuche und der Wechsel in `PlayState::ERROR` loggen jetzt zusätzlich WLAN-RSSI und freien Heap ins Debug-Log – erleichtert die Unterscheidung zwischen WLAN-Ursachen (schwaches Signal) und anderen Faktoren (Heap/Puffer)
 
 ### v4.0.0
 - **Breaking (Hardware):** WS2812-Statuspixel von GPIO 48 (1× Pixel) auf GPIO 46 (6× Pixel, extern über J5) verlegt
