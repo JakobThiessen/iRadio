@@ -17,7 +17,7 @@
 | Audio-Verstärker     | TAS5805MPWPR (Stereo, Class-D, I²S + I²C)             |
 | Lautsprecher         | 2× 4–8 Ω / 10–20 W (eigene Platine)                   |
 | Lautstärke           | Potentiometer → ADC1 (WiFi-sicher)                    |
-| Statusanzeige        | WS2812 RGB-LED (1× Pixel)                              |
+| Statusanzeige        | WS2812 RGB-LED (6× Pixel extern, GPIO 46)            |
 | Display              | 1,5" RGB OLED SSD1351, 128×128 px, SPI (Hardware-SPI)  |
 | Konfiguration        | AccessPoint + Webinterface, Fallback-AP                |
 | Firmware             | Arduino Framework via PlatformIO                       |
@@ -43,9 +43,13 @@
 │  GPIO8  ──SDA───┐                                          │
 │  GPIO9  ──SCL───┘──► TAS5805M (I²C 0x2F)                  │
 │                                                             │
-│  GPIO48 ────────► WS2812 RGB-LED extern (J5)               │
+│  GPIO46 ────────► WS2812 RGB-LED-Streifen extern (J5), 6× Pixel      │
+│                     (Index 0-4 = Kanal-Anzeige, Index 5 = Status)    │
 │                                                             │
 │  GPIO4  ────────◄ Potentiometer (Wiper, ADC1_CH3)          │
+│                                                             │
+│  GPIO1  ◄──────── Taster "leiser" (Pull-Up)                │
+│  GPIO2  ◄──────── Taster "lauter" (Pull-Up)                │
 │                                                             │
 │  GPIO11 ──MOSI──┐                                          │
 │  GPIO12 ──SCK───┤                                          │
@@ -71,17 +75,29 @@
 > I²C-Adresse: 0x2F (ADR/FAULT wird beim Power-Up als mehrstufiger Spannungsteiler-Wahlschalter
 > gesampelt; siehe Changelog v2.0.1 für Details zur Adress-Korrektur von 0x2C auf 0x2F).
 
-### 2.3 WS2812 RGB-LED
+### 2.3 WS2812 RGB-LED-Streifen (6 Pixel)
 
 | WS2812 Pin | ESP32-S3 GPIO | Beschreibung           |
 |------------|---------------|------------------------|
-| DIN        | GPIO 48       | Daten (1-Wire-Protokoll)|
+| DIN        | GPIO 46       | Daten (1-Wire-Protokoll)|
 | VDD        | 3.3 V         | Versorgung             |
 | GND        | GND           | Masse                  |
 
-> GPIO 48 = onboard RGB auf ESP32-S3-DevKitC-1. Bei eigenem Pixel auf anderen GPIO wechseln.
+> 6 Pixel in Reihe: Index 0–4 zeigen den aktiven Kanal (erste 5 Sender der Liste)
+> in einer je Kanal einstellbaren Farbe (Web → Settings), Index 5 (letzter Pixel)
+> zeigt weiterhin den Gerätestatus (Boot/Connecting/Playing/Stopped/Buffering/Error).
 
-### 2.4 Potentiometer (Lautstärke)
+### 2.4 Lautstärke-Taster (extern)
+
+| Taster | ESP32-S3 GPIO | Beschreibung                     |
+|--------|---------------|----------------------------------|
+| Leiser | GPIO 1        | Gegen GND, interner Pull-Up      |
+| Lauter | GPIO 2        | Gegen GND, interner Pull-Up      |
+
+> Software-Entprellung + Auto-Repeat bei gehaltener Taste (`handleVolumeButtons()`
+> in `main.cpp`). Kanalwahl- und Play/Stop-Taster sind für eine spätere Version geplant.
+
+### 2.5 Potentiometer (Lautstärke)
 
 ```
 3.3V ──┬──[10kΩ Poti]──┬── GND
@@ -92,7 +108,7 @@
 > ADC2 (GPIO 11–20) ist **nicht** nutzbar wenn WiFi aktiv ist!
 > Immer ADC1 (GPIO 1–10) für analoge Eingaben verwenden.
 
-### 2.5 PCB – Platinendesign
+### 2.6 PCB – Platinendesign
 
 Die iRadio-Platine vereint alle Komponenten auf einer kompakten Leiterplatte:
 

@@ -408,6 +408,15 @@
     </div>
 
     <div class="card">
+      <div class="card-title">&#128161; LED-Kanalfarben (extern, WS2812)</div>
+      <div style="font-size:.78rem;color:var(--muted);margin-bottom:12px">
+        Farbe der externen Kanal-LEDs f&#252;r die ersten 5 Sender der Liste.
+        Die 6. LED zeigt weiterhin den Ger&#228;testatus (Play/Stop/Fehler) an.
+      </div>
+      <div id="led-color-list" style="display:flex;flex-direction:column;gap:10px"></div>
+    </div>
+
+    <div class="card">
       <div class="card-title">Sicherung (Export / Import)</div>
       <div style="font-size:.78rem;color:var(--muted);margin-bottom:12px">
         Enth&#228;lt Sender, EQ-Profile, aktuelle EQ-Einstellung und Debug-Status als JSON-Datei.
@@ -541,6 +550,7 @@ let demo = {
     { id: 6, name: 'Antenne Bayern',  url: 'https://example.invalid/ant',  genre: 'Pop' },
   ],
   eqProfiles: [],
+  ledColors: ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff'],
 };
 
 function demoJson(obj) { return { ok: true, json: async () => obj, text: async () => JSON.stringify(obj) }; }
@@ -620,13 +630,15 @@ async function demoFetch(url, opts) {
   }
   if (url === '/api/debug/enabled' && method === 'GET')  return demoJson({ enabled: demo.debugEnabled });
   if (url === '/api/debug/enabled' && method === 'POST') { demo.debugEnabled = !!body.enabled; return demoJson({ ok: true }); }
+  if (url === '/api/leds' && method === 'GET')  return demoJson({ ok: true, colors: demo.ledColors });
+  if (url === '/api/leds' && method === 'POST') { demo.ledColors = body.colors.slice(0, 5); return demoJson({ ok: true }); }
   if (url === '/api/wifi' && method === 'POST') { demo.ssid = body.ssid; return demoJson({ ok: true }); }
   if (url === '/api/wifi/reset' && method === 'POST') { demo.apMode = true; demo.wifiConnected = false; return demoJson({ ok: true }); }
   if (url === '/api/export') {
     return demoJson({
       type: 'iradio-backup', version: FW_VERSION_FALLBACK,
       stations: demo.stations, eqProfiles: demo.eqProfiles, eq15: demo.eq15,
-      volume: demo.volume, debugEnabled: demo.debugEnabled, ssid: demo.ssid,
+      volume: demo.volume, debugEnabled: demo.debugEnabled, ssid: demo.ssid, ledColors: demo.ledColors,
     });
   }
   if (url === '/api/import' && method === 'POST') {
@@ -634,6 +646,7 @@ async function demoFetch(url, opts) {
     if (Array.isArray(body.eqProfiles)) demo.eqProfiles = body.eqProfiles.map((p,i) => ({ id: p.id || (i+1), name: p.name, gains: (p.gains || []).slice(0,15) }));
     if (Array.isArray(body.eq15))       demo.eq15       = body.eq15.slice(0, 15);
     if (typeof body.debugEnabled === 'boolean') demo.debugEnabled = body.debugEnabled;
+    if (Array.isArray(body.ledColors))  demo.ledColors  = body.ledColors.slice(0, 5);
     return demoJson({ ok: true });
   }
 
@@ -654,7 +667,7 @@ function switchTab(name) {
   document.querySelectorAll('.tab-btn').forEach(el => el.classList.toggle('active', el.dataset.tab === name));
   localStorage.setItem('iradio_tab', name);
   if (name === 'expert')   { loadStations(); loadEQProfiles(); }
-  if (name === 'settings') loadStations();
+  if (name === 'settings') { loadStations(); loadLedColors(); }
   if (name === 'info')     loadInfo();
 }
 
@@ -745,7 +758,9 @@ function applyMeta(d) {
 async function loadStations() {
   const r    = await apiFetch('/api/stations');
   const data = await r.json();
-  renderStations(data.stations || []);
+  _stationsCache = data.stations || [];
+  renderStations(_stationsCache);
+  renderLedColors();
 }
 function renderStations(stations) {
   const listHome = document.getElementById('station-list-home');
@@ -1101,15 +1116,57 @@ async function importBackup() {
     const d = await r.json();
     if (d.ok) {
       toast('Import erfolgreich \u2713');
-      loadStations(); loadEQProfiles(); loadEQ(); loadDebugState(); refreshStatus();
+      loadStations(); loadEQProfiles(); loadEQ(); loadDebugState(); loadLedColors(); refreshStatus();
     } else toast('Import fehlgeschlagen', true);
   } catch (e) { toast('Ung\u00fcltige JSON-Datei', true); }
+}
+
+// ================================================================
+//  LED-Kanalfarben (externer WS2812-Streifen)
+// ================================================================
+const LED_CHANNEL_COUNT = 5;
+let _stationsCache = [];
+let _ledColors = new Array(LED_CHANNEL_COUNT).fill('#ff0000');
+async function loadLedColors() {
+  try {
+    const r = await apiFetch('/api/leds');
+    const d = await r.json();
+    if (d.ok && d.colors) _ledColors = d.colors;
+  } catch(e) {}
+  renderLedColors();
+}
+function renderLedColors() {
+  const wrap = document.getElementById('led-color-list');
+  if (!wrap) return;
+  let html = '';
+  for (let i = 0; i < LED_CHANNEL_COUNT; i++) {
+    const name = (_stationsCache[i] && _stationsCache[i].name) || ('Kanal ' + (i + 1));
+    html += '<div style="display:flex;align-items:center;gap:10px">' +
+      '<input type="color" value="' + (_ledColors[i] || '#ff0000') + '" onchange="setLedColor(' + i + ',this.value)" style="width:44px;height:32px;border:none;border-radius:6px;cursor:pointer;background:none;padding:0">' +
+      '<span style="font-size:.82rem">' + esc(name) + '</span>' +
+      '</div>';
+  }
+  wrap.innerHTML = html;
+}
+async function setLedColor(idx, hex) {
+  _ledColors[idx] = hex;
+  await apiFetch('/api/leds', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ colors: _ledColors })
+  });
+  toast('LED-Farbe gespeichert \u2713');
 }
 
 // ================================================================
 //  Info-Tab / Changelog
 // ================================================================
 const CHANGELOG = [
+  { v: '4.0.0', items: [
+    'Externer WS2812-Streifen: 6 Pixel an GPIO 46 (statt 1 Pixel an GPIO 48)',
+    'Erste 5 Pixel zeigen den aktiven Kanal in frei w\u00e4hlbarer Farbe (Settings)',
+    '6. Pixel bleibt Ger\u00e4testatusanzeige (Play/Stop/Fehler) wie bisher',
+    'Neue Lautst\u00e4rke-Taster an GPIO 1 (leiser) / GPIO 2 (lauter)',
+  ]},
   { v: '3.0.0', items: [
     'Nur noch TAS5805M – kompletter MAX98357A-Code entfernt',
     'Web-Interface komplett neu: Bottom-Tabbar (Home / Expert / Settings / Info)',
@@ -1239,6 +1296,7 @@ loadStations();
 loadEQProfiles();
 loadEQ();
 loadDebugState();
+loadLedColors();
 refreshStatus();
 const savedTab = localStorage.getItem('iradio_tab');
 if (savedTab) switchTab(savedTab);

@@ -4,7 +4,7 @@
 // ============================================================
 
 // ── Firmware-Version ────────────────────────────────────────
-#define FW_VERSION      "3.0.4"
+#define FW_VERSION      "4.0.0"
 #define DEVICE_NAME     "iRadio"
 
 // ── I²S-Bus ──────────────────────────────────────────────────
@@ -23,10 +23,14 @@
 #define TAS5805_I2C_ADDR   0x2F
 
 // ── WS2812 RGB-LED ──────────────────────────────────────────
-//   GPIO 48 = onboard LED auf ESP32-S3-DevKitC-1
-//   Bei externem WS2812 GPIO anpassen
-#define LED_PIN         48
-#define LED_COUNT       1
+//   Externer WS2812-Streifen an GPIO 46 (J5), 6 Pixel:
+//   Index 0..4 = Kanal-Anzeige (erste 5 Sender der Liste, Farbe im Web
+//   unter Settings einstellbar), Index 5 (letzter Pixel) = Statusanzeige
+//   (Play/Stop/Fehler/usw.), entspricht der bisherigen Einzel-LED-Funktion.
+#define LED_PIN           46
+#define LED_COUNT         6
+#define LED_CHANNEL_COUNT 5              // Kanal-Anzeige-LEDs (Index 0..4)
+#define LED_STATUS_IDX    (LED_COUNT - 1) // Status-LED (letzter Pixel)
 
 // ── Lautstärke-Potentiometer ────────────────────────────────
 //   ADC1 (GPIO 1–10) verwenden – ADC2 funktioniert NICHT mit WiFi!
@@ -53,6 +57,16 @@
 // ── Taster (BOOT-Taste als Konfigurations-Trigger) ──────────
 #define BTN_PIN         0    // LOW = gedrückt (interner Pull-Up)
 
+// ── Lautstärke-Taster (extern, lauter/leiser) ───────────────
+//   Beide mit internem Pull-Up, LOW = gedrückt.
+//   Hinweis: POT_PIN (oben) ist ebenfalls auf GPIO 1 dokumentiert, wird
+//   aber nur bei POT_ENABLED=true als ADC-Eingang genutzt – bei aktivem
+//   Potentiometer NICHT gleichzeitig BTN_VOLDOWN_PIN verwenden!
+#define BTN_VOLDOWN_PIN 1    // Taster "leiser"
+#define BTN_VOLUP_PIN   2    // Taster "lauter"
+#define BTN_DEBOUNCE_MS 40   // Entprellzeit
+#define BTN_REPEAT_MS   250  // Wiederholrate bei gehaltener Taste
+
 // ── WiFi AP-Modus ───────────────────────────────────────────
 #define AP_SSID         "iRadio-Setup"
 #define AP_PASSWORD     "iRadio123"   // mind. 8 Zeichen
@@ -71,6 +85,8 @@
 #define NVS_DEBUG_EN    "debug_en"
 // 15-Band Hardware-EQ (TAS5805M) – Schlüssel eq_b00..eq_b14 (je int8_t)
 #define NVS_EQ_BAND_FMT "eq_b%02u"   // snprintf-Format → eq_b00..eq_b14
+// Kanal-LED-Farben (je uint32_t, 0xRRGGBB) – Schlüssel led_c0..led_c4
+#define NVS_LED_COLOR_FMT "led_c%u"  // snprintf-Format → led_c0..led_c4
 
 // ── Dateisystem ─────────────────────────────────────────────
 #define STATIONS_FILE     "/stations.json"

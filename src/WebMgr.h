@@ -14,14 +14,16 @@
 #include "AudioPlayer.h"
 #include "WiFiMgr.h"
 #include "VolumeMgr.h"
+#include "LedMgr.h"
 
 class WebMgr {
 public:
     WebMgr(StationMgr& stations, AudioPlayer& audio,
-           WiFiMgr& wifi, VolumeMgr& volume, EQProfileMgr& eqProfiles)
+           WiFiMgr& wifi, VolumeMgr& volume, EQProfileMgr& eqProfiles,
+           LedMgr& leds)
         : _stations(stations), _audio(audio),
           _wifi(wifi), _volume(volume), _eqProfiles(eqProfiles),
-          _server(80), _ws("/ws") {}
+          _leds(leds), _server(80), _ws("/ws") {}
 
     void begin();
 
@@ -35,6 +37,7 @@ private:
     WiFiMgr&        _wifi;
     VolumeMgr&      _volume;
     EQProfileMgr&   _eqProfiles;
+    LedMgr&         _leds;
 
     AsyncWebServer  _server;
     AsyncWebSocket  _ws;

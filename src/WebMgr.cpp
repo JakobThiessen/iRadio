@@ -269,6 +269,41 @@ tick();
         }
     );
 
+    // ── GET /api/leds (Kanal-LED-Farben, erste 5 Sender) ─────
+    _server.on("/api/leds", HTTP_GET, [this](AsyncWebServerRequest* req) {
+        JsonDocument doc;
+        doc["ok"] = true;
+        JsonArray arr = doc["colors"].to<JsonArray>();
+        for (uint8_t i = 0; i < LED_CHANNEL_COUNT; i++) {
+            char buf[8];
+            snprintf(buf, sizeof(buf), "#%06X", (unsigned)_leds.getChannelColor(i));
+            arr.add(buf);
+        }
+        String out;
+        serializeJson(doc, out);
+        req->send(200, "application/json", out);
+    });
+
+    // ── POST /api/leds (Kanal-LED-Farben setzen) ─────────────
+    AsyncCallbackJsonWebHandler* setLeds = new AsyncCallbackJsonWebHandler(
+        "/api/leds",
+        [this](AsyncWebServerRequest* req, JsonVariant& json) {
+            JsonArray arr = json["colors"].as<JsonArray>();
+            if (!arr || arr.size() < LED_CHANNEL_COUNT) {
+                req->send(400, "application/json", "{\"ok\":false}");
+                return;
+            }
+            for (uint8_t i = 0; i < LED_CHANNEL_COUNT; i++) {
+                String hex = arr[i].as<String>();
+                hex.replace("#", "");
+                uint32_t rgb = (uint32_t)strtoul(hex.c_str(), nullptr, 16);
+                _leds.setChannelColor(i, rgb);
+            }
+            req->send(200, "application/json", "{\"ok\":true}");
+        }
+    );
+    _server.addHandler(setLeds);
+
     // ── GET /api/debug/enabled ───────────────────────────────
     _server.on("/api/debug/enabled", HTTP_GET, [](AsyncWebServerRequest* req) {
         JsonDocument doc;
@@ -333,6 +368,15 @@ tick();
 
             if (obj["debugEnabled"].is<bool>())
                 DebugLog::setEnabled(obj["debugEnabled"].as<bool>());
+
+            if (obj["ledColors"].is<JsonArray>()) {
+                JsonArray lArr = obj["ledColors"].as<JsonArray>();
+                for (uint8_t i = 0; i < LED_CHANNEL_COUNT && i < lArr.size(); i++) {
+                    String hex = lArr[i].as<String>();
+                    hex.replace("#", "");
+                    _leds.setChannelColor(i, (uint32_t)strtoul(hex.c_str(), nullptr, 16));
+                }
+            }
 
             req->send(200, "application/json", "{\"ok\":true}");
             broadcastStatus();
@@ -566,6 +610,14 @@ String WebMgr::buildExportJson() const {
     doc["volume"]       = _audio.getVolume();
     doc["debugEnabled"] = DebugLog::isEnabled();
     doc["ssid"]         = _wifi.getSSID();   // Passwort wird NICHT exportiert (Sicherheit)
+
+    // Kanal-LED-Farben
+    JsonArray ledColors = doc["ledColors"].to<JsonArray>();
+    for (uint8_t i = 0; i < LED_CHANNEL_COUNT; i++) {
+        char buf[8];
+        snprintf(buf, sizeof(buf), "#%06X", (unsigned)_leds.getChannelColor(i));
+        ledColors.add(buf);
+    }
 
     String out;
     serializeJson(doc, out);

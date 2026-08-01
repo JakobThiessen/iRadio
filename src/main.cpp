@@ -26,7 +26,7 @@ WiFiMgr      wifiMgr;
 DisplayMgr   displayMgr;
 
 // WebMgr benötigt Referenzen auf andere Manager
-WebMgr webMgr(stationMgr, audioPlayer, wifiMgr, volumeMgr, eqProfileMgr);
+WebMgr webMgr(stationMgr, audioPlayer, wifiMgr, volumeMgr, eqProfileMgr, ledMgr);
 
 // ── Audio-Task (Core 0) ─────────────────────────────────────
 void audioTask(void* pvParam) {
@@ -34,6 +34,30 @@ void audioTask(void* pvParam) {
         audioPlayer.loop();
         volumeMgr.update();  // Callback übernimmt Volume-Weiterleitung
         vTaskDelay(pdMS_TO_TICKS(1));
+    }
+}
+
+// ── Lautstärke-Taster (GPIO1 = leiser, GPIO2 = lauter) ──────
+//   Nicht-blockierendes Debounce + Auto-Repeat solange gehalten.
+void handleVolumeButtons() {
+    static bool     lastUp = true, lastDown = true;   // HIGH = losgelassen (Pull-Up)
+    static uint32_t lastUpChange = 0, lastDownChange = 0;
+    static uint32_t lastUpRepeat = 0, lastDownRepeat = 0;
+
+    bool     up   = digitalRead(BTN_VOLUP_PIN);
+    bool     down = digitalRead(BTN_VOLDOWN_PIN);
+    uint32_t now  = millis();
+
+    if (up != lastUp)     { lastUpChange   = now; lastUp   = up; }
+    if (down != lastDown) { lastDownChange = now; lastDown = down; }
+
+    if (!up && (now - lastUpChange) > BTN_DEBOUNCE_MS && (now - lastUpRepeat) > BTN_REPEAT_MS) {
+        lastUpRepeat = now;
+        volumeMgr.setVolume(min((int)VOLUME_MAX, volumeMgr.getVolume() + 1));
+    }
+    if (!down && (now - lastDownChange) > BTN_DEBOUNCE_MS && (now - lastDownRepeat) > BTN_REPEAT_MS) {
+        lastDownRepeat = now;
+        volumeMgr.setVolume(max((int)VOLUME_MIN, volumeMgr.getVolume() - 1));
     }
 }
 
@@ -66,6 +90,10 @@ void setup() {
     // Display initialisieren (Stub wenn DISPLAY_ENABLED=false)
     displayMgr.begin();
 
+    // Lautstärke-Taster (extern, lauter/leiser)
+    pinMode(BTN_VOLUP_PIN, INPUT_PULLUP);
+    pinMode(BTN_VOLDOWN_PIN, INPUT_PULLUP);
+
     // Lautstärke-Poti
     volumeMgr.begin();
 
@@ -94,20 +122,24 @@ void setup() {
         switch (state) {
             case PlayState::PLAYING:
                 ledMgr.setState(LedState::PLAYING);
+                ledMgr.setActiveChannel(stationMgr.getCurrentIndex());
                 displayMgr.setStreamReady(true);   // Renderfreigabe
                 break;
             case PlayState::CONNECTING:
                 ledMgr.setState(LedState::BUFFERING);
+                ledMgr.setActiveChannel(stationMgr.getCurrentIndex());
                 displayMgr.setBitrate(0);          // Balken zurücksetzen
                 displayMgr.setStreamReady(false);  // Render sperren bis stabil
                 break;
             case PlayState::STOPPED:
                 ledMgr.setState(LedState::STOPPED);
+                ledMgr.setActiveChannel(-1);
                 displayMgr.setBitrate(0);
                 displayMgr.setStreamReady(false);
                 break;
             case PlayState::ERROR:
                 ledMgr.setState(LedState::ERROR);
+                ledMgr.setActiveChannel(-1);
                 displayMgr.setBitrate(0);
                 displayMgr.setStreamReady(false);
                 break;
@@ -186,6 +218,7 @@ void loop() {
     wifiMgr.loop();
     ledMgr.loop();
     displayMgr.loop();   // debounced SSD1351 render
+    handleVolumeButtons();
 
     // Reconnect wenn Audio-Error und WiFi verbunden
     static uint32_t lastReconnect = 0;

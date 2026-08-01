@@ -4,7 +4,7 @@
 
 # iRadio – ESP32-S3 Internet Radio
 
-![Firmware](https://img.shields.io/badge/Firmware-v3.0.4-blue.png)
+![Firmware](https://img.shields.io/badge/Firmware-v4.0.0-blue.png)
 ![Platform](https://img.shields.io/badge/Platform-ESP32--S3-green.png)
 ![Framework](https://img.shields.io/badge/Framework-Arduino%20%7C%20PlatformIO-orange.png)
 ![License](https://img.shields.io/badge/License-MIT-yellow.png)
@@ -25,7 +25,7 @@ Internet-Radio auf Basis eines ESP32-S3-DevKitC-1 mit I²S-Verstärker, WS2812-L
 | Mikrocontroller | ESP32-S3-WROOM-1-N16R8 (16 MB Flash, 8 MB Octal-PSRAM), auf DevKitC-1 (eingesteckt) |
 | Verstärker | TAS5805MPWPR (I²S + I²C, Class-D Stereo, 10–20 W / 4–8 Ω) |
 | Lautsprecher | 2× Stereo-Klemmen |
-| LED | WS2812 extern (J5) |
+| LED | WS2812 extern (J5), 6× Pixel |
 | Display | 1,5" RGB OLED SSD1351, 128×128 px, SPI |
 | Stromversorgung | 12 V / 2 A (Barrel-Jack J8) |
 
@@ -42,6 +42,19 @@ Internet-Radio auf Basis eines ESP32-S3-DevKitC-1 mit I²S-Verstärker, WS2812-L
 | FAULT | 18 | Fault-Ausgang (LOW = Fehler) |
 | SDA | 8 | I²C Daten |
 | SCL | 9 | I²C Takt |
+
+**Pinbelegung WS2812-Streifen (6 Pixel, extern):**
+
+| Signal | GPIO | Beschreibung |
+|---|---|---|
+| DIN | 46 | Daten (Index 0–4 = Kanal-Anzeige, Index 5 = Status) |
+
+**Pinbelegung Lautstärke-Taster (extern):**
+
+| Signal | GPIO | Beschreibung |
+|---|---|---|
+| Taster "leiser" | 1 | Gegen GND, interner Pull-Up |
+| Taster "lauter" | 2 | Gegen GND, interner Pull-Up |
 
 **Pinbelegung SSD1351 (SPI) – eigene Platine:**
 
@@ -355,6 +368,13 @@ src/config.h  →  #define FW_VERSION  "3.0.0"
 ---
 
 ## Changelog
+
+### v4.0.0
+- **Breaking (Hardware):** WS2812-Statuspixel von GPIO 48 (1× Pixel) auf GPIO 46 (6× Pixel, extern über J5) verlegt
+  - Index 0–4 zeigen den aktuell aktiven Kanal der ersten 5 Sender in einer je Kanal frei wählbaren Farbe an (Default: Rot/Grün/Blau/Gelb/Magenta)
+  - Index 5 (letzter Pixel) übernimmt weiterhin die bisherige Gerätestatusanzeige (Boot/Connecting/Playing/Stopped/Buffering/Error)
+  - Kanalfarben sind unter Settings → „LED-Kanalfarben“ per Farbwähler einstellbar, persistiert in NVS, neue REST-Endpunkte `GET/POST /api/leds`, Teil von Export/Import
+- **Neu (Hardware):** Taster für Lautstärke lauter/leiser an GPIO 2 / GPIO 1 (interner Pull-Up, entprellt mit Auto-Repeat bei gehaltener Taste)
 
 ### v3.0.4
 - Bugfix: Stream-Aussetzer bei 96/128 kbps und stark verzögerte Reaktion auf „Stop“
