@@ -69,6 +69,11 @@ void DebugLog::clear() {
 }
 
 int DebugLog::logHook(const char* fmt, va_list args) {
+    // Rekursionsschutz: Serial.println() / USB-CDC kann intern wieder log_w auslösen
+    static volatile bool inHook = false;
+    if (inHook) return _origVprintf ? _origVprintf(fmt, args) : 0;
+    inHook = true;
+
     char buf[256];
     va_list copy;
     va_copy(copy, args);
@@ -77,21 +82,31 @@ int DebugLog::logHook(const char* fmt, va_list args) {
 
     // Nur Zeilen im ESP-IDF-Log-Format "E (12345) tag: message" bzw.
     // "W (...)" persistieren (Fehler/Warnungen), Rest bleibt nur auf Serial.
-    for (const char* p = buf; *p; p++) {
-        if ((p[0] == 'E' || p[0] == 'W') && p[1] == ' ' && p[2] == '(') {
-            const char* end = p;
-            while (*end && *end != '\r' && *end != '\n' && *end != '\033') end++;
-            char line[160];
-            size_t len = (size_t)(end - p);
-            if (len >= sizeof(line)) len = sizeof(line) - 1;
-            memcpy(line, p, len);
-            line[len] = '\0';
-            addf("[ESP-%c] %s", p[0], line);
-            break;
+    if (_enabled) {
+        for (const char* p = buf; *p; p++) {
+            if ((p[0] == 'E' || p[0] == 'W') && p[1] == ' ' && p[2] == '(') {
+                const char* end = p;
+                while (*end && *end != '\r' && *end != '\n' && *end != '\033') end++;
+                char line[160];
+                size_t len = (size_t)(end - p);
+                if (len >= sizeof(line)) len = sizeof(line) - 1;
+                memcpy(line, p, len);
+                line[len] = '\0';
+                // Direkt in Ringpuffer schreiben – kein add() um Serial-Rekursion zu vermeiden
+                char ts[16];
+                snprintf(ts, sizeof(ts), "[%8lu] ", (unsigned long)millis());
+                String entry = String(ts) + "[ESP-" + (char)p[0] + "] " + line;
+                _lines[_head] = entry;
+                _head = (_head + 1) % CAPACITY;
+                if (_count < CAPACITY) _count++;
+                break;
+            }
         }
     }
 
-    return _origVprintf ? _origVprintf(fmt, args) : 0;
+    int ret = _origVprintf ? _origVprintf(fmt, args) : 0;
+    inHook = false;
+    return ret;
 }
 
 void DebugLog::installLogHook() {

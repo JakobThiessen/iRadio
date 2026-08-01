@@ -15,8 +15,8 @@ public:
     // Gibt true zurück wenn sich der Wert geändert hat
     bool update();
 
-    uint8_t getVolume()  const { return _volume; }  // 0..21
-    uint8_t getPercent() const { return ::map(_volume, VOLUME_MIN, VOLUME_MAX, 0, 100); }
+    uint8_t getVolume()  const { return _volume; }  // 0..100 (%)
+    uint8_t getPercent() const { return _volume; }   // identisch, Volume ist bereits Prozent
 
     // Manuelle Setzung (z.B. über Webinterface oder Poti)
     void setVolume(uint8_t vol);

@@ -94,8 +94,22 @@
 | Leiser | GPIO 1        | Gegen GND, interner Pull-Up      |
 | Lauter | GPIO 2        | Gegen GND, interner Pull-Up      |
 
-> Software-Entprellung + Auto-Repeat bei gehaltener Taste (`handleVolumeButtons()`
-> in `main.cpp`). Kanalwahl- und Play/Stop-Taster sind für eine spätere Version geplant.
+> Software-Entprellung + Auto-Repeat bei gehaltener Taste (`handleVolumeButtons()` in `main.cpp`).
+
+### 2.5 Taster-Board (Kanal-Direktwahl + Play/Stop)
+
+| Taster       | ESP32-S3 GPIO | Beschreibung                              |
+|--------------|---------------|-------------------------------------------|
+| Play/Stop    | GPIO 38       | Gegen GND, interner Pull-Up               |
+| Kanal 1 (CH1)| GPIO 37       | Sender-Index 0 direkt abspielen           |
+| Kanal 2 (CH2)| GPIO 36       | Sender-Index 1 direkt abspielen           |
+| Kanal 3 (CH3)| GPIO 35       | Sender-Index 2 direkt abspielen           |
+| Kanal 4 (CH4)| GPIO 45       | Sender-Index 3 direkt abspielen           |
+| Kanal 5 (CH5)| GPIO 48       | Sender-Index 4 direkt abspielen           |
+
+> Einmalig auslösen pro Tastendruck (kein Auto-Repeat). Play/Stop togglet: läuft → Stop,
+> gestoppt/Fehler → aktuellen Sender spielen. CH1–CH5 springen direkt auf Sender-Index 0–4
+> (`handleStationButtons()` in `main.cpp`).
 
 ### 2.5 Potentiometer (Lautstärke)
 
@@ -440,7 +454,7 @@ Diese Daten werden per WebSocket an verbundene Browser gesendet.
 
 | Feature              | Aufwand | Beschreibung                             |
 |----------------------|---------|------------------------------------------|
-| Tasten-Navigation    | gering  | Prev/Next/Vol per Taster (BTN_PIN GPIO 0) |
+| Sleep-Timer          | gering  | Auto-Stop nach X Minuten                  |
 | OTA-Update           | mittel  | Firmware-Update über Web-Interface      |
 | Sleep-Timer          | gering  | Auto-Stop nach X Minuten               |
 | Equalizer            | mittel  | Basis-EQ über Audio-Library             |

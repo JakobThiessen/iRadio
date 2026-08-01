@@ -879,7 +879,7 @@ function stepVolume(dir) {
     // Beide Slider synchron halten
     const other = document.getElementById(sId === 'vol-slider' ? 'vol-slider-x' : 'vol-slider');
     other.value = sl.value;
-    document.getElementById(sId === 'vol-slider' ? 'vol-pct-x' : 'vol-pct').textContent = sl.textContent;
+    document.getElementById(sId === 'vol-slider' ? 'vol-pct-x' : 'vol-pct').textContent = Math.round(sl.value / sl.max * 100) + '%';
     updateSliderBg(other);
   });
   sl.addEventListener('change', () => setVolume(parseInt(sl.value)));

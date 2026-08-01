@@ -156,7 +156,7 @@ $gz.Close()
 | DELETE | `/api/stations/{id}` | Sender löschen |
 | POST | `/api/wifi` | WLAN-Credentials setzen |
 | POST | `/api/wifi/reset` | AP-Reset (WLAN-Daten löschen) |
-| POST | `/api/volume` | Lautstärke setzen (0–21) |
+| POST | `/api/volume` | Lautstärke setzen (0–100) |
 | GET/POST | `/api/eq15` | 15-Band Hardware-EQ (±15 dB, TAS5805M) |
 | GET | `/api/eq/profiles` | Eigene EQ-Profile auflisten |
 | POST | `/api/eq/profiles` | EQ-Profil speichern |
@@ -214,7 +214,7 @@ WebSocket: `ws://iradio.local/ws` – sendet JSON bei Statusänderungen.
 
 | Feature | Priorität | Status |
 |---|---|---|
-| Tasten-Navigation (BTN_PIN GPIO 0) | gering | offen |
+| Taster-Navigation (CH1-CH5, Play/Stop) | gering | erledigt |
 | OTA-Update über Web-Interface | mittel | erledigt |
 | Sleep-Timer | gering | offen |
 | Basis-Equalizer (Audio-Library) | mittel | offen |

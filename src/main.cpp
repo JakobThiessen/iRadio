@@ -61,6 +61,49 @@ void handleVolumeButtons() {
     }
 }
 
+// ── Kanal- und Play/Stop-Taster ──────────────────────────────
+//   Einmalig auslösen pro Druck (kein Auto-Repeat).
+void handleStationButtons() {
+    static const uint8_t CH_PINS[5] = {
+        BTN_CH1_PIN, BTN_CH2_PIN, BTN_CH3_PIN, BTN_CH4_PIN, BTN_CH5_PIN
+    };
+    static bool     lastPS       = true;
+    static uint32_t lastPSChange = 0;
+    static bool     psFired      = false;
+    static bool     lastCH[5]       = {true, true, true, true, true};
+    static uint32_t lastCHChange[5] = {};
+    static bool     chFired[5]      = {};
+
+    uint32_t now = millis();
+
+    // Play/Stop
+    bool ps = digitalRead(BTN_PLAYSTOP_PIN);
+    if (ps != lastPS) { lastPSChange = now; lastPS = ps; psFired = false; }
+    if (!ps && !psFired && (now - lastPSChange) > BTN_DEBOUNCE_MS) {
+        psFired = true;
+        if (audioPlayer.isPlaying()) {
+            audioPlayer.stop();
+        } else {
+            const Station* s = stationMgr.getCurrent();
+            if (s) audioPlayer.play(*s);
+        }
+    }
+
+    // Kanal-Taster CH1..CH5 → Sender-Index 0..4
+    for (uint8_t i = 0; i < 5; i++) {
+        bool ch = digitalRead(CH_PINS[i]);
+        if (ch != lastCH[i]) { lastCHChange[i] = now; lastCH[i] = ch; chFired[i] = false; }
+        if (!ch && !chFired[i] && (now - lastCHChange[i]) > BTN_DEBOUNCE_MS) {
+            chFired[i] = true;
+            const auto& all = stationMgr.getAll();
+            if ((size_t)i < all.size()) {
+                stationMgr.setCurrent(i);
+                audioPlayer.play(all[i]);
+            }
+        }
+    }
+}
+
 // ── Setup ───────────────────────────────────────────────────
 void setup() {
     Serial.begin(SERIAL_BAUD);
@@ -94,6 +137,14 @@ void setup() {
     // Lautstärke-Taster (extern, lauter/leiser)
     pinMode(BTN_VOLUP_PIN, INPUT_PULLUP);
     pinMode(BTN_VOLDOWN_PIN, INPUT_PULLUP);
+
+    // Kanal- und Play/Stop-Taster
+    pinMode(BTN_PLAYSTOP_PIN, INPUT_PULLUP);
+    pinMode(BTN_CH1_PIN, INPUT_PULLUP);
+    pinMode(BTN_CH2_PIN, INPUT_PULLUP);
+    pinMode(BTN_CH3_PIN, INPUT_PULLUP);
+    pinMode(BTN_CH4_PIN, INPUT_PULLUP);
+    pinMode(BTN_CH5_PIN, INPUT_PULLUP);
 
     // Lautstärke-Poti
     volumeMgr.begin();
@@ -222,6 +273,7 @@ void loop() {
     ledMgr.loop();
     displayMgr.loop();   // debounced SSD1351 render
     handleVolumeButtons();
+    handleStationButtons();
 
     // Reconnect wenn Audio-Error und WiFi verbunden
     static uint32_t lastReconnect = 0;

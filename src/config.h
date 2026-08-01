@@ -4,7 +4,7 @@
 // ============================================================
 
 // ── Firmware-Version ────────────────────────────────────────
-#define FW_VERSION      "4.1.0"
+#define FW_VERSION      "4.2.0"
 #define DEVICE_NAME     "iRadio"
 
 // ── I²S-Bus ──────────────────────────────────────────────────
@@ -74,6 +74,15 @@
 #define BTN_VOLUP_PIN   2    // Taster "lauter"
 #define BTN_DEBOUNCE_MS 40   // Entprellzeit
 #define BTN_REPEAT_MS   250  // Wiederholrate bei gehaltener Taste
+
+// ── Taster-Board (Play/Stop + Kanal-Direktwahl) ──────────────
+//   Alle mit internem Pull-Up, LOW = gedrückt, kein Auto-Repeat.
+#define BTN_PLAYSTOP_PIN  38
+#define BTN_CH1_PIN       37   // Sender-Index 0
+#define BTN_CH2_PIN       36   // Sender-Index 1
+#define BTN_CH3_PIN       35   // Sender-Index 2
+#define BTN_CH4_PIN       45   // Sender-Index 3
+#define BTN_CH5_PIN       48   // Sender-Index 4
 
 // ── WiFi AP-Modus ───────────────────────────────────────────
 #define AP_SSID         "iRadio-Setup"

@@ -4,7 +4,7 @@
 
 # iRadio – ESP32-S3 Internet Radio
 
-![Firmware](https://img.shields.io/badge/Firmware-v4.1.0-blue.png)
+![Firmware](https://img.shields.io/badge/Firmware-v4.2.0-blue.png)
 ![Platform](https://img.shields.io/badge/Platform-ESP32--S3-green.png)
 ![Framework](https://img.shields.io/badge/Framework-Arduino%20%7C%20PlatformIO-orange.png)
 ![License](https://img.shields.io/badge/License-MIT-yellow.png)
@@ -317,8 +317,8 @@ Das 1,5" RGB OLED (SSD1351, 128×128 px) zeigt je nach Betriebszustand unterschi
 ## Lautstärke-Verhalten
 
 - Lautstärke wird in NVS (nichtflüchtigem Speicher) gespeichert
-- Beim Start wird die letzte Lautstärke geladen, **maximal 30 % (Stufe 6 von 21)**, um ungewollte laute Starts zu vermeiden
-- Bereich: 0–21 (entspricht 0–100 % im Slider)
+- Beim Start wird die letzte Lautstärke geladen, **maximal 30 %**, um ungewollte laute Starts zu vermeiden
+- Bereich: 0–100 %
 
 ---
 
@@ -368,6 +368,11 @@ src/config.h  →  #define FW_VERSION  "3.0.0"
 ---
 
 ## Changelog
+
+### v4.2.0
+- **Neu (Hardware):** Taster-Board mit Kanal-Direktwahl (CH1–CH5, GPIO 37/36/35/45/48) und Play/Stop-Taster (GPIO 38) – einmaliges Auslösen pro Druck, keine automatische Wiederholung (`handleStationButtons()` in `main.cpp`)
+- **Bugfix:** Lautstärke über das Web-Interface war auf ~21 % limitiert, weil die `index.html.gz` auf dem LittleFS veraltet war (alter 0–21-API-Bereich statt 0–100); GZ aktualisiert, Slider-Sync-Bug (leere Prozentanzeige beim zweiten Slider) behoben
+- **Doku:** README und Copilot-Instructions auf Lautstärke-Bereich 0–100 % aktualisiert
 
 ### v4.1.0
 - **Neu:** `/debug`-Seite hat jetzt einen „Log leeren“-Button (`POST /api/debuglog/clear`) und stellt Fehler-/Warnzeilen farbig hervor (rot = Fehler/Aussetzer, gelb = Warnung/Reconnect)
