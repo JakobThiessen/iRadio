@@ -4,7 +4,7 @@
 // ============================================================
 
 // ── Firmware-Version ────────────────────────────────────────
-#define FW_VERSION      "4.2.0"
+#define FW_VERSION      "4.2.1"
 #define DEVICE_NAME     "iRadio"
 
 // ── I²S-Bus ──────────────────────────────────────────────────
@@ -77,10 +77,20 @@
 
 // ── Taster-Board (Play/Stop + Kanal-Direktwahl) ──────────────
 //   Alle mit internem Pull-Up, LOW = gedrückt, kein Auto-Repeat.
+//   Hardware-Historie (J4 auf der Hauptplatine): CH1/CH2/CH3 waren
+//   ursprünglich auf GPIO37/36/35 verdrahtet. Auf dem verbauten Modul
+//   ESP32-S3-WROOM-1-N16R8 (Octal-PSRAM, memory_type=qio_opi) sind
+//   GPIO33-37 intern für den PSRAM-SPI-Bus reserviert (SPIIO4-7/DQS) –
+//   schon pinMode() auf diesen Pins (auch ohne angeschlossenen Taster!)
+//   zerstörte die PSRAM-Anbindung und führte zu Bootloops/Abstürzen
+//   (Display kam nicht hoch). Fix: CH1-CH3 auf GPIO39/40/41 (JTAG
+//   MTCK/MTDO/MTDI, unkritisch da kein JTAG-Debugging genutzt wird)
+//   umverdrahtet – auf bestehenden Platinen per Bodge-Wire an den
+//   entsprechenden Modul-Pads, ab nächster PCB-Revision direkt auf J4.
 #define BTN_PLAYSTOP_PIN  38
-#define BTN_CH1_PIN       37   // Sender-Index 0
-#define BTN_CH2_PIN       36   // Sender-Index 1
-#define BTN_CH3_PIN       35   // Sender-Index 2
+#define BTN_CH1_PIN       39   // Sender-Index 0 (Bodge-Wire, vorher GPIO37)
+#define BTN_CH2_PIN       40   // Sender-Index 1 (Bodge-Wire, vorher GPIO36)
+#define BTN_CH3_PIN       41   // Sender-Index 2 (Bodge-Wire, vorher GPIO35)
 #define BTN_CH4_PIN       45   // Sender-Index 3
 #define BTN_CH5_PIN       48   // Sender-Index 4
 

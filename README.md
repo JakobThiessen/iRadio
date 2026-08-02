@@ -4,7 +4,7 @@
 
 # iRadio – ESP32-S3 Internet Radio
 
-![Firmware](https://img.shields.io/badge/Firmware-v4.2.0-blue.png)
+![Firmware](https://img.shields.io/badge/Firmware-v4.2.1-blue.png)
 ![Platform](https://img.shields.io/badge/Platform-ESP32--S3-green.png)
 ![Framework](https://img.shields.io/badge/Framework-Arduino%20%7C%20PlatformIO-orange.png)
 ![License](https://img.shields.io/badge/License-MIT-yellow.png)
@@ -368,6 +368,12 @@ src/config.h  →  #define FW_VERSION  "3.0.0"
 ---
 
 ## Changelog
+
+### v4.2.1
+- **Bugfix (Hardware):** CH1–CH3 des Taster-Boards lagen auf GPIO37/36/35 – diese Pins sind auf dem verbauten ESP32-S3-WROOM-1-**N16R8**-Modul (Octal-PSRAM, `memory_type=qio_opi`) intern für den PSRAM-SPI-Bus reserviert. Schon das reine `pinMode(INPUT_PULLUP)` auf diesen Pins (auch ohne angeschlossenen Taster) störte die PSRAM-Anbindung und führte zu Bootloops/Dauerabstürzen – das Display kam nie hoch
+  - Fix: CH1–CH3 auf GPIO39/40/41 (JTAG MTCK/MTDO/MTDI, unkritisch ohne JTAG-Debugging) umverdrahtet
+  - **Hardware-Hinweis:** Auf bereits gefertigten Platinen (inkl. v4.2.0) müssen CH1–CH3 per Bodge-Wire von GPIO37/36/35 auf GPIO39/40/41 umgelötet werden; für eine künftige PCB-Revision sollte J4 direkt auf die neuen Pins geroutet werden
+  - **→ Vollständiger Reflash (Firmware) erforderlich, kein Filesystem-Update nötig.**
 
 ### v4.2.0
 - **Neu (Hardware):** Taster-Board mit Kanal-Direktwahl (CH1–CH5, GPIO 37/36/35/45/48) und Play/Stop-Taster (GPIO 38) – einmaliges Auslösen pro Druck, keine automatische Wiederholung (`handleStationButtons()` in `main.cpp`)
