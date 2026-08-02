@@ -4,7 +4,7 @@
 
 # iRadio – ESP32-S3 Internet Radio
 
-![Firmware](https://img.shields.io/badge/Firmware-v4.2.1-blue.png)
+![Firmware](https://img.shields.io/badge/Firmware-v4.2.2-blue.png)
 ![Platform](https://img.shields.io/badge/Platform-ESP32--S3-green.png)
 ![Framework](https://img.shields.io/badge/Framework-Arduino%20%7C%20PlatformIO-orange.png)
 ![License](https://img.shields.io/badge/License-MIT-yellow.png)
@@ -368,6 +368,11 @@ src/config.h  →  #define FW_VERSION  "3.0.0"
 ---
 
 ## Changelog
+
+### v4.2.2
+- **Bugfix (Hardware):** Reihenfolge der Taster-Board-Kanäle CH1/CH3 war vertauscht – die reale Verdrahtung ist CH1=GPIO41, CH2=GPIO40, CH3=GPIO39 (v4.2.1 hatte CH1=39, CH3=41 angenommen)
+  - Fix: `BTN_CH1_PIN`/`BTN_CH3_PIN` in `src/config.h` getauscht (CH2/GPIO40 unverändert)
+  - **→ Nur Firmware-Update nötig, kein Filesystem-Update.**
 
 ### v4.2.1
 - **Bugfix (Hardware):** CH1–CH3 des Taster-Boards lagen auf GPIO37/36/35 – diese Pins sind auf dem verbauten ESP32-S3-WROOM-1-**N16R8**-Modul (Octal-PSRAM, `memory_type=qio_opi`) intern für den PSRAM-SPI-Bus reserviert. Schon das reine `pinMode(INPUT_PULLUP)` auf diesen Pins (auch ohne angeschlossenen Taster) störte die PSRAM-Anbindung und führte zu Bootloops/Dauerabstürzen – das Display kam nie hoch

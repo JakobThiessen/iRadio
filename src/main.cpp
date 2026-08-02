@@ -63,7 +63,7 @@ void handleVolumeButtons() {
 
 // ── Kanal- und Play/Stop-Taster ──────────────────────────────
 //   Einmalig auslösen pro Druck (kein Auto-Repeat).
-//   CH1-CH3 liegen auf GPIO39/40/41 statt der ursprünglichen GPIO37/36/35
+//   CH1-CH3 liegen auf GPIO41/40/39 statt der ursprünglichen GPIO35/36/37
 //   (Octal-PSRAM-Konflikt, siehe config.h).
 void handleStationButtons() {
     static const uint8_t CH_PINS[5] = {
