@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>iRadio – Kurzanleitung</title>
+<style>
+  @page { size: A4; margin: 10mm; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: #ffffff;
+    color: #1a1a1a;
+    font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+  }
+  body {
+    width: 190mm;
+    margin: 0 auto;
+    font-size: 9.5px;
+    line-height: 1.35;
+  }
+  h1, h2, h3 { margin: 0; font-weight: 600; }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 2px solid #222;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+  }
+  header img.logo { width: 34px; height: 34px; }
+  header .title { flex: 1; }
+  header .title h1 { font-size: 18px; letter-spacing: .3px; }
+  header .title .subtitle { font-size: 9.5px; color: #555; }
+  header .meta { text-align: right; font-size: 8.5px; color: #555; }
+
+  section { margin-bottom: 8px; }
+  h2.section-title {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: #444;
+    border-bottom: 1px solid #ccc;
+    padding-bottom: 2px;
+    margin-bottom: 4px;
+  }
+
+  .cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  ol, ul { margin: 0; padding-left: 14px; }
+  li { margin-bottom: 1px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  table.legend td { padding: 1.5px 4px; border-bottom: 1px solid #eee; vertical-align: middle; }
+  table.legend td.dot-cell { width: 16px; }
+  .dot {
+    display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+    border: 1px solid rgba(0,0,0,.25);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    color-adjust: exact;
+  }
+
+  .shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .shot { text-align: center; }
+  .shot img {
+    width: 100%; height: auto; max-height: 118px; object-fit: cover; object-position: top;
+    border: 1px solid #999; border-radius: 3px; background:#111;
+  }
+  .shot .cap { font-weight: 600; margin-top: 2px; }
+  .shot .desc { color: #444; }
+
+  .box {
+    border: 1px solid #ccc; border-radius: 4px; padding: 5px 7px;
+  }
+
+  code {
+    background: #f0f0f0; border: 1px solid #ddd; border-radius: 3px;
+    padding: 0 3px; font-family: Consolas, monospace; font-size: 9px;
+  }
+
+  footer {
+    margin-top: 6px; padding-top: 4px; border-top: 1px solid #ccc;
+    display: flex; justify-content: space-between; color: #555; font-size: 8px;
+  }
+
+  .no-print { margin-bottom: 10px; }
+  @media print {
+    .no-print { display: none; }
+    body { width: auto; }
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      color-adjust: exact !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="no-print">
+  <button onclick="window.print()">🖨️ Als PDF drucken / speichern</button>
+</div>
+
+<header>
+  <img class="logo" src="icon.svg" alt="iRadio">
+  <div class="title">
+    <h1>📻 iRadio – Kurzanleitung</h1>
+    <div class="subtitle">ESP32-S3 Internetradio · TAS5805M Class-D-Verstärker</div>
+  </div>
+  <div class="meta">
+    Web-Oberfläche: <code>http://iradio.local</code><br>
+    AP-Setup: <code>iRadio-Setup</code> / <code>iRadio123</code>
+  </div>
+</header>
+
+<section class="cols2">
+  <div>
+    <h2 class="section-title">1 · Ersteinrichtung (WLAN)</h2>
+    <ol>
+      <li>Gerät einschalten (12&nbsp;V-Netzteil) – ohne gespeichertes WLAN öffnet es automatisch ein eigenes Netz.</li>
+      <li>Am Handy/PC mit WLAN <code>iRadio-Setup</code> verbinden (Passwort <code>iRadio123</code>).</li>
+      <li>Browser öffnen: <code>http://192.168.4.1</code></li>
+      <li>Unter <b>Settings → WLAN-/AP-Einstellungen</b> das Heim-WLAN (SSID + Passwort) eingeben und „Verbinden“ tippen.</li>
+      <li>Gerät verbindet sich, das Setup-Netz wird nach kurzer Zeit automatisch abgeschaltet.</li>
+    </ol>
+  </div>
+  <div>
+    <h2 class="section-title">2 · Gerät im Netzwerk finden</h2>
+    <p style="margin:0 0 3px">
+      Im Heimnetz normalerweise per <code>http://iradio.local</code> erreichbar (funktioniert
+      an PC/iPhone/Mac zuverlässig; Android-Browser lösen <code>.local</code>-Namen oft nicht auf).
+    </p>
+    <p style="margin:0 0 3px">
+      Falls das nicht klappt und kein Router-Zugriff besteht: Discovery-Tools im Projekt-Repo
+      unter <code>tools/</code> nutzen (<code>find_iradio.ps1</code> für Windows,
+      <code>find_iradio.py</code> für Windows/macOS/Linux/Android via Termux) – sendet einen
+      Netzwerk-Broadcast, das Gerät antwortet automatisch mit seiner aktuellen IP-Adresse.
+    </p>
+    <p style="margin:0">
+      <b>Android-Tipp:</b> Löst <code>iradio.local</code> im Browser manchmal nicht auf –
+      bei einer FritzBox stattdessen <code>http://iradio.fritz.box</code> probieren
+      (funktioniert zuverlässiger, da die FritzBox den Hostnamen selbst per DNS auflöst).
+    </p>
+  </div>
+</section>
+
+<section>
+  <h2 class="section-title">3 · Web-Oberfläche – die vier Bereiche</h2>
+  <div class="shots">
+    <div class="shot">
+      <img src="ui-home.png" alt="Home-Tab">
+      <div class="cap">🏠 Home</div>
+      <div class="desc">Aktueller Sender, Lautstärke-Regler, Play/Stop/Vor/Zurück, Senderliste zum Antippen.</div>
+    </div>
+    <div class="shot">
+      <img src="ui-expert.png" alt="Expert-Tab">
+      <div class="cap">🎛️ Expert</div>
+      <div class="desc">Schnellwahl aller Sender, 15-Band-Equalizer mit Genre-Presets, Firmware-Update (OTA).</div>
+    </div>
+    <div class="shot">
+      <img src="ui-settings.png" alt="Settings-Tab">
+      <div class="cap">⚙️ Settings</div>
+      <div class="desc">Sender verwalten (hinzufügen/bearbeiten/löschen), WLAN, Debug-Log, LED-Kanalfarben, Backup Export/Import.</div>
+    </div>
+    <div class="shot">
+      <img src="ui-info.png" alt="Info-Tab">
+      <div class="cap">ℹ️ Info</div>
+      <div class="desc">Firmware-Version, Verstärker, IP-Adresse, Changelog und Lizenzinformationen.</div>
+    </div>
+  </div>
+</section>
+
+<section class="cols3">
+  <div class="box">
+    <h2 class="section-title" style="border:0;margin-bottom:2px">4 · Tasten am Gerät</h2>
+    <table class="legend">
+      <tr><td><b>Play / Stop</b></td><td>Wiedergabe stoppen bzw. aktuellen Sender erneut starten</td></tr>
+      <tr><td><b>Kanal 1–5</b></td><td>Springt direkt zu Sender 1–5 der gespeicherten Liste</td></tr>
+      <tr><td><b>Lauter / Leiser</b></td><td>Lautstärke in 1&nbsp;%-Schritten (bzw. Potentiometer, falls verbaut)</td></tr>
+    </table>
+  </div>
+  <div class="box">
+    <h2 class="section-title" style="border:0;margin-bottom:2px">5 · Status-LED (6. Pixel)</h2>
+    <table class="legend">
+      <tr><td class="dot-cell"><span class="dot" style="background:#fff;border-color:#999"></span></td><td>Boot / Init</td></tr>
+      <tr><td class="dot-cell"><span class="dot" style="background:#ffd400"></span></td><td>WLAN-Verbindungsaufbau (pulsiert)</td></tr>
+      <tr><td class="dot-cell"><span class="dot" style="background:#2266ff"></span></td><td>AP-Setup-Modus aktiv (pulsiert)</td></tr>
+      <tr><td class="dot-cell"><span class="dot" style="background:#22c55e"></span></td><td>Spielt (Dauerlicht)</td></tr>
+      <tr><td class="dot-cell"><span class="dot" style="background:#22d3ee"></span></td><td>Verbunden, gestoppt (Dauerlicht)</td></tr>
+      <tr><td class="dot-cell"><span class="dot" style="background:#a855f7"></span></td><td>Buffering / Reconnect (pulsiert)</td></tr>
+      <tr><td class="dot-cell"><span class="dot" style="background:#ef4444"></span></td><td>Fehler / kein Internet (pulsiert)</td></tr>
+    </table>
+  </div>
+  <div class="box">
+    <h2 class="section-title" style="border:0;margin-bottom:2px">6 · Sonstiges</h2>
+    <p style="margin:0 0 3px"><b>Kanal-LEDs 1–5:</b> zeigen den aktiven Sender in einer je Kanal
+      frei wählbaren Farbe (Settings → LED-Kanalfarben).</p>
+    <p style="margin:0 0 3px"><b>Firmware-Update:</b> Expert-Tab → Firmware-Update (OTA) →
+      <code>.bin</code>-Datei hochladen, Gerät startet danach automatisch neu.</p>
+    <p style="margin:0"><b>Backup:</b> Settings → Sicherung – sichert Sender, EQ-Profile und
+      Debug-Status als JSON-Datei (ohne WLAN-Passwort).</p>
+  </div>
+</section>
+
+<section class="box" style="font-size:8.5px; color:#333;">
+  <h2 class="section-title" style="border:0;margin-bottom:2px">7 · Haftung &amp; Hinweise</h2>
+  <p style="margin:0 0 2px">
+    Dieses Gerät ist ein <b>privates Bastelprojekt</b> (Hobby-Elektronik, Kleinserie). Es wird
+    <b>keinerlei Haftung</b> für Schäden, Datenverlust oder Folgeschäden übernommen, die durch
+    Nutzung, Fehlfunktion, Umbauten oder unsachgemäßen Gebrauch entstehen – Nutzung auf eigene Gefahr.
+  </p>
+  <p style="margin:0 0 2px">
+    <b>Veränderungen am Gerät</b> (Hardware-Umbauten, Eingriffe in die Verkabelung/Elektronik)
+    sind nicht gestattet und führen zum Erlöschen jeglicher Gewährleistung.
+  </p>
+  <p style="margin:0">
+    Der Sourcecode dieses Projekts ist unter der MIT-Lizenz öffentlich einsehbar (siehe Info-Tab).
+    Ein <b>Nachbau oder Kopieren des Hardware-Designs</b> ist dennoch nicht ohne vorherige Anfrage
+    beim Entwickler-Team erwünscht.
+  </p>
+</section>
+
+<footer>
+  <span>iRadio – ESP32-S3 Internetradio · MIT-Lizenz</span>
+  <span>github.com/JakobThiessen/iRadio</span>
+</footer>
+
+</body>
+</html>
