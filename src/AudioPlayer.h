@@ -77,6 +77,13 @@ private:
     void _doPlay(const String& url, const String& name);
     void _doStop();
 
+    // ESP32-audioI2S folgt selbst KEINEN HTTP-3xx-Redirects (viele Sender-URLs
+    // leiten aber über mehrere Hops auf CDN-Domains um, z.B. ERF Plus). Löst
+    // Redirects sowie .m3u/.pls-Playlist-Inhalte per HTTPClient auf, bevor
+    // connecttohost() die eigentliche Stream-Verbindung aufbaut.
+    String _resolveStreamUrl(const String& url);
+    String _firstUriFromPlaylist(const String& body);
+
     // ── TAS5805M I²C-Hilfsfunktionen ────────────────────────
     void     tas5805Begin();                           // Startup-Sequenz
     void     tas5805WriteReg(uint8_t reg, uint8_t val);

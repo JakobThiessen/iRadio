@@ -4,7 +4,7 @@
 // ============================================================
 
 // ── Firmware-Version ────────────────────────────────────────
-#define FW_VERSION      "4.2.2"
+#define FW_VERSION      "4.4.0"
 #define DEVICE_NAME     "iRadio"
 
 // ── I²S-Bus ──────────────────────────────────────────────────
@@ -103,6 +103,14 @@
 // ── mDNS / Hostname ─────────────────────────────────────────
 #define MDNS_HOSTNAME   "iradio"      // erreichbar als iradio.local
 
+// ── UDP-Broadcast-Discovery (Fallback, falls mDNS nicht auflösbar) ──
+//   Antwortet auf Broadcast mit DISCOVERY_MAGIC per Unicast mit JSON
+//   {name, host, ip, mac, version} - siehe DiscoveryMgr, Client-Tools
+//   unter tools/find_iradio.ps1 (Windows) bzw. tools/find_iradio.py
+//   (Windows/Android via Termux/macOS/Linux).
+#define DISCOVERY_PORT   4210
+#define DISCOVERY_MAGIC  "IRADIO_DISCOVER"
+
 // ── NVS Preferences Namespace ───────────────────────────────
 #define NVS_NAMESPACE   "iradio"
 #define NVS_WIFI_SSID   "ssid"
@@ -130,3 +138,10 @@
 // ── Reconnect-Verhalten ─────────────────────────────────────
 #define RECONNECT_DELAY_MS  3000   // Wartezeit vor erneutem Verbindungsversuch
 #define MAX_RECONNECT_TRIES 5
+
+// ── Stream-URL-Aufloesung ────────────────────────────────────
+// ESP32-audioI2S kann selbst keine HTTP-3xx-Redirects folgen - manche Sender
+// (z.B. ERF Plus) leiten aber über mehrere CDN-Hops um. Wird in
+// AudioPlayer::_resolveStreamUrl() per HTTPClient vorab aufgelöst.
+#define STREAM_RESOLVE_TIMEOUT_MS 4000  // Timeout je HTTP-Request bei der Aufloesung
+#define STREAM_RESOLVE_MAX_HOPS   4     // Max. verschachtelte Playlists/Redirect-Ketten

@@ -3,6 +3,8 @@
 // ============================================================
 #include "AudioPlayer.h"
 #include "DebugLog.h"
+#include <HTTPClient.h>
+#include <WiFiClientSecure.h>
 
 AudioPlayer* AudioPlayer::instance = nullptr;
 
@@ -387,8 +389,113 @@ void AudioPlayer::stop() {
     }
 }
 
+// Erste http(s)://-URL aus einer .m3u/.pls-Playlist-Antwort extrahieren
+// (Kommentar-/Metadatenzeilen wie #EXTM3U, #EXTINF, File1= etc. überspringen).
+String AudioPlayer::_firstUriFromPlaylist(const String& body) {
+    int start = 0;
+    while (start < (int)body.length()) {
+        int nl = body.indexOf('\n', start);
+        String line = (nl >= 0) ? body.substring(start, nl) : body.substring(start);
+        line.trim();
+        int httpPos = line.indexOf("http://");
+        int httpsPos = line.indexOf("https://");
+        int pos = (httpPos >= 0) ? httpPos : httpsPos;
+        if (pos >= 0) return line.substring(pos);
+        start = (nl >= 0) ? nl + 1 : body.length();
+    }
+    return String();
+}
+
+// ESP32-audioI2S folgt selbst keinen HTTP-3xx-Redirects (im Lib-Quelltext
+// verifiziert: kein Location-Header-Handling). Etliche Sender-URLs leiten
+// aber über mehrere CDN-Hops um (z.B. ERF Plus: eigene Domain -> addradio.de
+// -> radiohost.de) und liefern dabei "Content-Type: text/html" statt Audio -
+// die Lib bricht dann die Wiedergabe ab bzw. verbindet gar nicht erst
+// erfolgreich. HTTPClient kann Redirects folgen (HTTPC_FORCE_FOLLOW_REDIRECTS)
+// und liefert per getLocation() die zuletzt aufgelöste URL. Zusätzlich werden
+// .m3u/.pls-Playlist-Antworten (kein Redirect, sondern 200 OK mit Text-Body)
+// selbst geparst. Bei jedem Fehler/Timeout wird die Original-URL unverändert
+// zurückgegeben, damit bereits funktionierende Direkt-Streams nicht kaputtgehen.
+String AudioPlayer::_resolveStreamUrl(const String& startUrl) {
+    DebugLog::addf("[Audio] Loese Stream-URL auf: %s", startUrl.c_str());
+    String current = startUrl;
+    for (uint8_t hop = 0; hop < STREAM_RESOLVE_MAX_HOPS; hop++) {
+        bool isHttps = current.startsWith("https://");
+        if (!isHttps && !current.startsWith("http://")) return current;
+
+        WiFiClientSecure secureClient;
+        WiFiClient       plainClient;
+        if (isHttps) secureClient.setInsecure();   // wie clientsecure der Audio-Lib selbst
+
+        HTTPClient http;
+        http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
+        http.setRedirectLimit(5);
+        http.setConnectTimeout(STREAM_RESOLVE_TIMEOUT_MS);
+        http.setTimeout(STREAM_RESOLVE_TIMEOUT_MS);
+
+        bool began = isHttps ? http.begin(secureClient, current) : http.begin(plainClient, current);
+        if (!began) {
+            DebugLog::addf("[Audio] FEHLER: URL ungueltig oder http.begin() fehlgeschlagen bei %s - nutze Original-URL", current.c_str());
+            return current;
+        }
+
+        uint32_t t0 = millis();
+        int code = http.GET();
+        uint32_t dt = millis() - t0;
+
+        if (code < 0) {
+            // Negativer Code = Verbindungsebene (kein HTTP-Response erhalten):
+            // Host nicht erreichbar, DNS-Fehler, TLS-Handshake fehlgeschlagen, Timeout, ...
+            DebugLog::addf("[Audio] FEHLER: %s ist nicht erreichbar (%s, %ums) - nutze Original-URL",
+                           current.c_str(), HTTPClient::errorToString(code).c_str(), dt);
+            http.end();
+            return current;
+        }
+        if (code != HTTP_CODE_OK) {
+            // Server hat geantwortet, aber kein 200 OK (z.B. 404/403/500 oder
+            // Redirect-Limit ueberschritten -> letzte Antwort war noch 3xx)
+            DebugLog::addf("[Audio] FEHLER: %s antwortet mit HTTP %d statt 200 OK (%ums) - nutze Original-URL",
+                           current.c_str(), code, dt);
+            http.end();
+            return current;
+        }
+
+        String location = http.getLocation();
+        String ct = http.header("Content-Type");
+        ct.toLowerCase();
+        bool isPlaylist = ct.indexOf("mpegurl") >= 0 || ct.indexOf("scpls") >= 0 || ct.indexOf("pls+xml") >= 0;
+
+        if (isPlaylist) {
+            String body = http.getString();   // Playlist-Dateien sind winzig (wenige hundert Bytes)
+            http.end();
+            String next = _firstUriFromPlaylist(body);
+            if (next.isEmpty()) {
+                DebugLog::addf("[Audio] FEHLER: Playlist bei %s (Content-Type %s) enthaelt keine http(s)-URL - nutze Original-URL",
+                               current.c_str(), ct.c_str());
+                return current;
+            }
+            DebugLog::addf("[Audio] Playlist (%s) aufgeloest zu: %s", ct.c_str(), next.c_str());
+            current = next;
+            continue;   // ggf. verschachtelte Redirects/Playlists weiter aufloesen
+        }
+
+        http.end();
+        String finalUrl = (location.length() > 0) ? location : current;
+        if (finalUrl != startUrl) {
+            DebugLog::addf("[Audio] Stream-URL aufgeloest: %s (Content-Type %s, %ums)", finalUrl.c_str(), ct.c_str(), dt);
+        } else {
+            DebugLog::addf("[Audio] %s ist bereits eine direkte Stream-URL, kein Redirect noetig (%ums)", finalUrl.c_str(), dt);
+        }
+        return finalUrl;
+    }
+    DebugLog::addf("[Audio] WARN: Aufloesung nach %u Hops abgebrochen (Redirect-/Playlist-Kette zu lang?) - nutze letzten Stand %s",
+                   STREAM_RESOLVE_MAX_HOPS, current.c_str());
+    return current;   // Hop-Limit erreicht - letzten Stand verwenden
+}
+
 void AudioPlayer::_doPlay(const String& url, const String& name) {
-    Serial.printf("[Audio] Starte Stream: %s\n", url.c_str());
+    DebugLog::addf("[Audio] Starte Stream: %s%s%s", url.c_str(),
+                   name.length() > 0 ? " - " : "", name.c_str());
     if (name.length() > 0) _stationName = name;
     _metaTitle.clear();
     if (_bitrate != 0) {
@@ -396,7 +503,12 @@ void AudioPlayer::_doPlay(const String& url, const String& name) {
         if (_onBitrate) _onBitrate(0);
     }
     setState(PlayState::CONNECTING);
-    _audio.connecttohost(url.c_str());
+    String resolvedUrl = _resolveStreamUrl(url);
+    bool ok = _audio.connecttohost(resolvedUrl.c_str());
+    if (!ok) {
+        DebugLog::addf("[Audio] FEHLER: connecttohost() fehlgeschlagen fuer %s", resolvedUrl.c_str());
+        setState(PlayState::ERROR);
+    }
 }
 
 void AudioPlayer::_doStop() {
@@ -463,8 +575,21 @@ void AudioPlayer::setState(PlayState s) {
 // ── Audio-Library Callbacks (global) ─────────────────────────
 
 void audio_info(const char* info) {
-    Serial.printf("[Audio] %s\n", info);
     if (AudioPlayer::instance) {
+        // ALLE AUDIO_INFO()-Meldungen der Lib (Verbindungsstatus, Header,
+        // Decoder-/Content-Type-Fehler wie "Request ... failed!",
+        // "ContentType ... not supported", "Stream lost", ...) bisher nur auf
+        // Serial sichtbar - jetzt zusaetzlich ins persistente /debug-Log
+        // gespiegelt. Zeilen mit Problem-Schluesselwoertern werden mit
+        // "FEHLER:" markiert (faerbt die /debug-Seite rot ein).
+        String lower(info);
+        lower.toLowerCase();
+        bool looksLikeError = lower.indexOf("fail") >= 0   || lower.indexOf("error") >= 0 ||
+                              lower.indexOf("lost") >= 0    || lower.indexOf("refused") >= 0 ||
+                              lower.indexOf("not supported") >= 0 || lower.indexOf("not found") >= 0 ||
+                              lower.indexOf("wrong credentials") >= 0 || lower.indexOf("timeout") >= 0;
+        DebugLog::addf("[Audio-Info] %s%s", looksLikeError ? "FEHLER: " : "", info);
+
         // Stream-Start erkennen (HTTP/1.x, ICY 200, "connect to server")
         if (strstr(info, "HTTP/1") || strstr(info, "ICY 200") ||
             strstr(info, "200 OK")  ||
@@ -505,7 +630,7 @@ void audio_info(const char* info) {
 }
 
 void audio_showstation(const char* info) {
-    Serial.printf("[Audio] Station: %s\n", info);
+    DebugLog::addf("[Audio] Station: %s", info);
     if (AudioPlayer::instance) {
         AudioPlayer::instance->_stationName = String(info);
         AudioPlayer::instance->setState(PlayState::PLAYING);

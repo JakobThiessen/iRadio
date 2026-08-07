@@ -238,6 +238,28 @@ Die iRadio-Platine vereint alle Komponenten auf einer kompakten Leiterplatte:
 WiFi.mode(WIFI_AP_STA);  // Beide Modi gleichzeitig aktiv
 ```
 
+### 4.5 Geräte-Discovery (Fallback zu mDNS)
+
+`http://iradio.local` (mDNS/Bonjour, `WiFiMgr` via `MDNS.begin()`) ist der Standardweg,
+funktioniert aber nicht auf jeder Plattform zuverlässig – vor allem Android-Browser lösen
+`.local`-Hostnamen mangels System-mDNS für Apps meist nicht auf. iOS/macOS (natives Bonjour)
+und Windows sind in der Regel unproblematisch.
+
+Als Fallback antwortet `DiscoveryMgr` (`src/DiscoveryMgr.h/.cpp`) auf einen UDP-Broadcast –
+ähnlich der Discovery bei Tasmota/Shelly-Geräten:
+
+| Parameter | Wert |
+|---|---|
+| Port | `4210` (`DISCOVERY_PORT`) |
+| Anfrage | UDP-Broadcast/-Unicast mit Payload `IRADIO_DISCOVER` (`DISCOVERY_MAGIC`) |
+| Antwort | Unicast JSON: `{"name","host","ip","mac","version"}` |
+| Aktiv seit | `discoveryMgr.begin()` in `main.cpp` (parallel zu `WiFiMgr`, sowohl STA- als auch AP-Modus) |
+
+Passende Discovery-Clients liegen unter `tools/` (`find_iradio.ps1` für Windows ohne
+Zusatzsoftware, `find_iradio.py` für Windows/macOS/Linux/Android via Termux). Broadcasts
+werden von Routern nicht über Subnetz-/Gastnetz-Grenzen hinweg weitergeleitet – Client und
+Gerät müssen im selben WLAN/Subnetz sein.
+
 ---
 
 ## 5. Audio-System

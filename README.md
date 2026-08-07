@@ -4,7 +4,7 @@
 
 # iRadio – ESP32-S3 Internet Radio
 
-![Firmware](https://img.shields.io/badge/Firmware-v4.2.2-blue.png)
+![Firmware](https://img.shields.io/badge/Firmware-v4.4.0-blue.png)
 ![Platform](https://img.shields.io/badge/Platform-ESP32--S3-green.png)
 ![Framework](https://img.shields.io/badge/Framework-Arduino%20%7C%20PlatformIO-orange.png)
 ![License](https://img.shields.io/badge/License-MIT-yellow.png)
@@ -266,6 +266,33 @@ Nach dem Start ist das Gerät erreichbar unter:
 
 ---
 
+## Gerät im Netzwerk finden (wenn iradio.local nicht auflösbar ist)
+
+`http://iradio.local` funktioniert nicht überall zuverlässig:
+
+| Plattform | mDNS/Bonjour (`.local`) |
+|---|---|
+| iOS / macOS | funktioniert nativ (Apple Bonjour) |
+| Windows 10/11 | meist ok, sonst Bonjour-Dienst (z. B. via iTunes) installieren |
+| Android | **löst `.local` im Browser i. d. R. nicht auf** – kein System-mDNS für Apps |
+
+Für diesen Fall gibt es einen UDP-Broadcast-Discovery-Responder in der Firmware (`DiscoveryMgr`, Port `4210`, ähnlich Tasmota/Shelly): Ein Discovery-Client schickt einen Broadcast mit dem Magic-String `IRADIO_DISCOVER`, das Gerät antwortet per Unicast mit JSON (`name`, `host`, `ip`, `mac`, `version`).
+
+Passende Clients liegen unter `tools/`:
+
+| Tool | Plattform | Voraussetzung |
+|---|---|---|
+| `tools/find_iradio.ps1` | Windows | keine (reines PowerShell/.NET) |
+| `tools/find_iradio.py` | Windows/macOS/Linux/Android | Python 3 (auf Android z. B. via Termux) |
+
+```powershell
+.\tools\find_iradio.ps1
+```
+
+> Voraussetzung: Discovery-Client und iRadio müssen im selben Subnetz/WLAN sein – Broadcasts werden von Routern normalerweise nicht über Subnetz- oder Gastnetz-Grenzen hinweg weitergeleitet.
+
+---
+
 ## Display
 
 Das 1,5" RGB OLED (SSD1351, 128×128 px) zeigt je nach Betriebszustand unterschiedliche Inhalte:
@@ -368,6 +395,16 @@ src/config.h  →  #define FW_VERSION  "3.0.0"
 ---
 
 ## Changelog
+
+### v4.4.0
+- **Neu:** UDP-Broadcast-Discovery (`DiscoveryMgr`, Port 4210, ähnlich Tasmota/Shelly) als Fallback, wenn `http://iradio.local` nicht auflösbar ist (v. a. Android-Browser ohne mDNS/Bonjour-Unterstützung) – Gerät antwortet auf den Magic-String `IRADIO_DISCOVER` per Unicast mit JSON (Name, Hostname, IP, MAC, Firmware-Version)
+  - Neue Discovery-Client-Tools unter `tools/`: `find_iradio.ps1` (Windows, keine Abhängigkeiten) und `find_iradio.py` (Windows/macOS/Linux/Android via Termux)
+  - **→ Nur Firmware-Update nötig, kein Filesystem-Update.**
+
+### v4.3.0
+- **Neu:** `AudioPlayer` löst Sender-URLs jetzt selbst per `HTTPClient` (inkl. HTTP-3xx-Redirects und .m3u/.pls-Playlist-Inhalten) auf, bevor `connecttohost()` aufgerufen wird – die ESP32-audioI2S-Bibliothek folgt selbst keinen Redirects. Betrifft z. B. „ERF Plus“, dessen URL über mehrere CDN-Hops (addradio.de → radiohost.de) umleitet und bisher nach kurzer Zeit abbrach bzw. gar nicht erst spielte
+  - Fallback: schlägt die Auflösung fehl (Timeout/Fehler), wird die Original-URL unverändert an `connecttohost()` übergeben – bestehende Direkt-Stream-URLs sind nicht betroffen
+  - **→ Nur Firmware-Update nötig, kein Filesystem-Update.**
 
 ### v4.2.2
 - **Bugfix (Hardware):** Reihenfolge der Taster-Board-Kanäle CH1/CH3 war vertauscht – die reale Verdrahtung ist CH1=GPIO41, CH2=GPIO40, CH3=GPIO39 (v4.2.1 hatte CH1=39, CH3=41 angenommen)

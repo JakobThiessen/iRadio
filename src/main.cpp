@@ -15,6 +15,7 @@
 #include "WiFiMgr.h"
 #include "WebMgr.h"
 #include "DisplayMgr.h"
+#include "DiscoveryMgr.h"
 
 // ── Globale Objekte ─────────────────────────────────────────
 LedMgr       ledMgr;
@@ -24,6 +25,7 @@ EQProfileMgr eqProfileMgr;
 AudioPlayer  audioPlayer;
 WiFiMgr      wifiMgr;
 DisplayMgr   displayMgr;
+DiscoveryMgr discoveryMgr;
 
 // WebMgr benötigt Referenzen auf andere Manager
 WebMgr webMgr(stationMgr, audioPlayer, wifiMgr, volumeMgr, eqProfileMgr, ledMgr);
@@ -251,6 +253,9 @@ void setup() {
     });
     wifiMgr.begin();
 
+    // UDP-Broadcast-Discovery (Fallback wenn iradio.local nicht auflösbar ist)
+    discoveryMgr.begin();
+
     // Webserver starten
     webMgr.begin();
 
@@ -272,6 +277,7 @@ void setup() {
 // ── Main Loop (Core 1) ──────────────────────────────────────
 void loop() {
     wifiMgr.loop();
+    discoveryMgr.loop();
     ledMgr.loop();
     displayMgr.loop();   // debounced SSD1351 render
     handleVolumeButtons();

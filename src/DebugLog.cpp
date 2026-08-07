@@ -42,7 +42,7 @@ void DebugLog::add(const String& line) {
 }
 
 void DebugLog::addf(const char* fmt, ...) {
-    char buf[192];
+    char buf[320];   // Stream-URLs (bis 256 Zeichen) + Praefix duerfen nicht abgeschnitten werden
     va_list args;
     va_start(args, fmt);
     vsnprintf(buf, sizeof(buf), fmt, args);
