@@ -430,6 +430,78 @@ tick();
         _wifi.resetCredentials();
     });
 
+    // ── GET /api/testmp3/play (vor GET /api/testmp3 registrieren – Prefix-Match-Fix,
+    //    siehe AsyncCallbackWebHandler::canHandle: "/api/testmp3" matcht sonst auch
+    //    "/api/testmp3/play" und faengt die Anfrage zuerst ab) ──
+    _server.on("/api/testmp3/play", HTTP_GET, [this](AsyncWebServerRequest* req) {
+        if (!LittleFS.exists(TEST_MP3_FILE)) {
+            req->send(404, "application/json", "{\"ok\":false,\"error\":\"Keine Test-MP3 hochgeladen\"}");
+            return;
+        }
+        _audio.play(String(TEST_MP3_FILE), "Test-MP3");
+        req->send(200, "application/json", "{\"ok\":true}");
+        broadcastStatus();
+    });
+
+    // ── GET /api/testmp3 – Status der hochgeladenen Test-Datei ──
+    _server.on("/api/testmp3", HTTP_GET, [](AsyncWebServerRequest* req) {
+        JsonDocument doc;
+        bool exists = LittleFS.exists(TEST_MP3_FILE);
+        doc["exists"]     = exists;
+        doc["size"]       = exists ? LittleFS.open(TEST_MP3_FILE, "r").size() : 0;
+        doc["freeBytes"]  = LittleFS.totalBytes() - LittleFS.usedBytes();
+        doc["totalBytes"] = LittleFS.totalBytes();
+        String out;
+        serializeJson(doc, out);
+        req->send(200, "application/json", out);
+    });
+
+    // ── POST /api/testmp3 – Test-MP3 hochladen (Expert-Tab, A/B-Vergleich) ──
+    _server.on("/api/testmp3", HTTP_POST,
+        [this](AsyncWebServerRequest* req) {
+            bool ok = _testMp3UploadOk;
+            _testMp3UploadOk = false;
+            req->send(200, "application/json",
+                ok ? "{\"ok\":true}" : "{\"ok\":false,\"error\":\"Upload fehlgeschlagen (zu gross oder Speicher voll)\"}");
+        },
+        [this](AsyncWebServerRequest* req, String filename,
+               size_t index, uint8_t* data, size_t len, bool final) {
+            if (index == 0) {
+                size_t freeBytes  = LittleFS.totalBytes() - LittleFS.usedBytes();
+                size_t contentLen = req->contentLength();
+                if (_testMp3UploadFile) _testMp3UploadFile.close();
+                if (contentLen == 0 || contentLen + TEST_MP3_FREE_MARGIN > freeBytes) {
+                    Serial.printf("[TestMP3] Zu wenig Speicher: %u Bytes frei, %u Bytes benoetigt\n",
+                                  (unsigned)freeBytes, (unsigned)contentLen);
+                    return;   // _testMp3UploadFile bleibt ungeoeffnet -> Chunks werden verworfen
+                }
+                Serial.printf("[TestMP3] Upload-Start: %s (%u Bytes, %u frei)\n",
+                              filename.c_str(), (unsigned)contentLen, (unsigned)freeBytes);
+                _testMp3UploadFile = LittleFS.open(TEST_MP3_FILE, "w");
+            }
+            if (_testMp3UploadFile) _testMp3UploadFile.write(data, len);
+            if (final && _testMp3UploadFile) {
+                _testMp3UploadFile.close();
+                _testMp3UploadOk = true;
+                Serial.printf("[TestMP3] Upload fertig: %u Bytes\n", (unsigned)(index + len));
+            }
+        }
+    );
+
+    // ── DELETE /api/testmp3 – Test-MP3 löschen ──────────────
+    _server.on("/api/testmp3", HTTP_DELETE, [this](AsyncWebServerRequest* req) {
+        if (_audio.getStationName() == "Test-MP3") {
+            _audio.stop();
+            // stop() legt nur ein Kommando in die Queue - die Audio-Task
+            // (Core 0) schliesst die Datei erst im naechsten loop()-Durchlauf.
+            // Ohne kurze Wartezeit schlaegt LittleFS.remove() mit "Has open
+            // FD" fehl, da der Dateihandle noch offen ist.
+            delay(150);
+        }
+        LittleFS.remove(TEST_MP3_FILE);
+        req->send(200, "application/json", "{\"ok\":true}");
+    });
+
     // ── POST /api/ota/fs ─────────────────────────────────────
     // Filesystem-Update via HTTP-Upload (LittleFS .bin) – kein Neustart
     _server.on("/api/ota/fs", HTTP_POST,

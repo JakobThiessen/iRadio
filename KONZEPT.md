@@ -483,6 +483,44 @@ Diese Daten werden per WebSocket an verbundene Browser gesendet.
 | Last.fm Scrobbling   | hoch    | Songdaten senden                        |
 | MQTT-Integration     | mittel  | Smarthome-Anbindung                     |
 
+### 12.1 Music Assistant / Home Assistant Integration (Analyse 2026-08-16)
+
+Vorbild: Louder-ESP32 (sonocotta.com, ESPHome-basiert, gleiche TAS5805M-DAC-
+Familie). Übertragung auf iRadios eigene Firmware in vier Phasen, aufsteigender
+Aufwand:
+
+1. **Generic-URL-Play-Endpoint** (gering) – `AudioPlayer::play(url)` existiert
+   bereits, fehlt nur als REST-Route (`/api/play/url`) unabhängig von
+   `StationMgr`-Index.
+2. **DLNA/UPnP-Renderer** (mittel) – SSDP-Responder + minimaler
+   AVTransport/RenderingControl-SOAP-Handler. Music Assistant erkennt iRadio
+   dann als nativen Player-Provider, **ganz ohne Home Assistant**.
+3. **Metadaten-/Lautstärke-Rücksync** (mittel) – Cover/Titel von MA aufs
+   OLED-Display, TAS5805M-HW-Lautstärke mit MA-UI abgleichen.
+4. **Snapcast-Client** (hoch) – echtes sample-genaues Multiroom-Sync;
+   eigenes TCP-Binärprotokoll + PCM/FLAC/Opus-Dekodierung **parallel** zur
+   bestehenden ESP32-audioI2S-HTTP-Pipeline, Clock-Sync/Drift-Korrektur.
+
+**Abwägung (alle vier Phasen, vorausgesetzt alles funktioniert):**
+- Vorteil: volle Streaming-Quellenvielfalt via MA (Spotify/Tidal/TTS/etc.)
+  ohne eigene Entwicklung, sample-genaues Multiroom, Smarthome-Automationen
+  (Ansagen, Ducking), eigene Alleinstellungsmerkmale (15-Band-HW-EQ, Display,
+  Taster) bleiben als Vorteil gegenüber generischen Snapclients erhalten.
+- Nachteil: deutlich mehr Wartungsfläche (SSDP/SOAP/MQTT/Snapcast-Protokoll
+  parallel zur bestehenden Audio-Pipeline auf isoliertem Core-0-Task),
+  erhöhtes Stotter-Risiko durch zusätzliche Netzwerklast auf Core 1, zweite
+  parallele Audio-Engine (Phase 4) verkompliziert den Zustandsautomat
+  (Kanaltasten vs. aktive Snapcast-Sync), größere Angriffsfläche
+  (UDP-Multicast/SOAP-Parsing), Abhängigkeit von dauerhaft laufendem
+  MA-Server für den vollen Nutzen von Phase 3/4.
+- Empfehlung: Phasen 1–3 haben gutes Aufwand/Nutzen-Verhältnis und gefährden
+  die bestehende Radio-Funktion nicht. Phase 4 (Snapcast) nur angehen, wenn
+  echtes synchrones Multiroom-Audio ein tatsächlich gewünschtes Feature ist.
+- **Hinweis:** Sollte der ESP32-S31 (Dual-Core RISC-V, WiFi6 + BT5.4 LE Audio
+  + Bluetooth Classic + Ethernet in einem Chip) verfügbar/ausgereift sein,
+  könnte ein Board-Wechsel mehr Rechen-/Netzwerk-Headroom für Phase 4
+  (Snapcast) bringen – dann ggf. Funktionsumfang erneut aufstocken.
+
 ---
 
 ## 13. Build-Anleitung

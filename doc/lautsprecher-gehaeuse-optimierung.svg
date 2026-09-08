@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 820" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrowY" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#e0c04a"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1000" height="820" fill="#12161b"/>
+
+  <text x="500" y="32" text-anchor="middle" fill="#f2f2f2" font-size="21" font-weight="bold">Gehäuse-Optimierung (Draufsicht) – angepasste Konstruktion</text>
+  <text x="500" y="53" text-anchor="middle" fill="#8fa0b3" font-size="13">gestrichelt = bisheriges Gehäuse (12×25×12 cm) · durchgezogen = optimiert (12×26×16 cm)</text>
+
+  <!-- Altes Gehäuse (gestrichelt, zum Vergleich) -->
+  <rect x="294" y="460" width="312" height="144" fill="none" stroke="#5c6b7a" stroke-width="2" stroke-dasharray="7,5"/>
+  <text x="612" y="475" fill="#5c6b7a" font-size="11">altes Gehäuse (Tiefe 12 cm)</text>
+
+  <!-- Neues Gehäuse (durchgezogen, vertieft) -->
+  <rect x="294" y="460" width="312" height="192" fill="#1e2530" stroke="#9fb3c8" stroke-width="2.5"/>
+
+  <!-- Abgerundete Frontkanten (nur vorne, Diffraktion) -->
+  <path d="M294,472 Q294,460 306,460" fill="none" stroke="#e0c04a" stroke-width="2.5"/>
+  <path d="M594,460 Q606,460 606,472" fill="none" stroke="#e0c04a" stroke-width="2.5"/>
+  <text x="230" y="452" fill="#e0c04a" font-size="11">R ≈ 8 mm Rundung</text>
+  <text x="230" y="465" fill="#e0c04a" font-size="11">(Kantendiffraktion ↓)</text>
+  <path d="M270,448 L296,464" stroke="#e0c04a" stroke-width="1"/>
+
+  <!-- Tiefen-Bemaßung -->
+  <line x1="630" y1="460" x2="630" y2="652" stroke="#e0c04a" stroke-width="1.2" marker-start="url(#arrowY)" marker-end="url(#arrowY)"/>
+  <text x="640" y="560" fill="#e0c04a" font-size="12" transform="rotate(90,640,560)" text-anchor="middle">+4 cm Tiefe (12→16 cm)</text>
+
+  <!-- Nicht-parallele Trennwand (leicht angewinkelt statt starr parallel) -->
+  <line x1="450" y1="460" x2="460" y2="652" stroke="#c0392b" stroke-width="3" stroke-dasharray="6,3"/>
+  <text x="470" y="580" fill="#e08a80" font-size="11">Trennwand leicht</text>
+  <text x="470" y="593" fill="#e08a80" font-size="11">angewinkelt (nicht</text>
+  <text x="470" y="606" fill="#e08a80" font-size="11">parallel) + luftdicht</text>
+
+  <!-- Verstrebungen (Bracing) -->
+  <rect x="330" y="560" width="10" height="26" fill="#6b7a8c"/>
+  <rect x="560" y="560" width="10" height="26" fill="#6b7a8c"/>
+  <text x="335" y="600" fill="#9fb3c8" font-size="10" text-anchor="middle">Strebe</text>
+  <text x="565" y="600" fill="#9fb3c8" font-size="10" text-anchor="middle">Strebe</text>
+
+  <!-- Bedämpfung (Hatch-Pattern) -->
+  <g stroke="#4a5666" stroke-width="1" opacity="0.6">
+    <line x1="300" y1="610" x2="440" y2="610"/>
+    <line x1="300" y1="618" x2="440" y2="618"/>
+    <line x1="300" y1="626" x2="440" y2="626"/>
+    <line x1="300" y1="634" x2="440" y2="634"/>
+    <line x1="300" y1="642" x2="440" y2="642"/>
+    <line x1="470" y1="610" x2="600" y2="610"/>
+    <line x1="470" y1="618" x2="600" y2="618"/>
+    <line x1="470" y1="626" x2="600" y2="626"/>
+    <line x1="470" y1="634" x2="600" y2="634"/>
+    <line x1="470" y1="642" x2="600" y2="642"/>
+  </g>
+  <text x="450" y="670" text-anchor="middle" fill="#8fa0b3" font-size="11">Bedämpfung (Watte/Schaum), untere Kammerhälfte</text>
+
+  <!-- Chassis leicht versetzt + angewinkelte Einbau-Cups (Toe-in) -->
+  <!-- Linker Treiber: Position leicht außermittig, Cup um ~8° zur Mitte gedreht -->
+  <g transform="translate(363,460) rotate(-8)">
+    <ellipse cx="0" cy="0" rx="24" ry="9" fill="#2b323c" stroke="#e0c04a" stroke-width="2"/>
+    <ellipse cx="0" cy="0" rx="12" ry="4.5" fill="#4a5666"/>
+    <line x1="0" y1="0" x2="0" y2="-46" stroke="#e0c04a" stroke-width="1.2" marker-end="url(#arrowY)"/>
+  </g>
+  <text x="330" y="400" fill="#f2f2f2" font-size="13" font-weight="bold">L</text>
+
+  <g transform="translate(537,460) rotate(8)">
+    <ellipse cx="0" cy="0" rx="24" ry="9" fill="#2b323c" stroke="#e0c04a" stroke-width="2"/>
+    <ellipse cx="0" cy="0" rx="12" ry="4.5" fill="#4a5666"/>
+    <line x1="0" y1="0" x2="0" y2="-46" stroke="#e0c04a" stroke-width="1.2" marker-end="url(#arrowY)"/>
+  </g>
+  <text x="562" y="400" fill="#f2f2f2" font-size="13" font-weight="bold">R</text>
+
+  <!-- Konvergenzpunkt der Toe-in Achsen -->
+  <circle cx="450" cy="230" r="4" fill="#e0c04a"/>
+  <text x="450" y="215" text-anchor="middle" fill="#e0c04a" font-size="11">Hörposition (Achsen-Konvergenz)</text>
+  <text x="450" y="228" text-anchor="middle" fill="#e0c04a" font-size="0"></text>
+  <text x="330" y="330" fill="#e0c04a" font-size="11">≈ 8° Einwinkelung</text>
+  <text x="330" y="343" fill="#e0c04a" font-size="11">(Toe-in je Chassis-Cup)</text>
+
+  <text x="300" y="454" fill="#8fa0b3" font-size="11">Frontplatte (verstärkt, ~6 mm)</text>
+  <text x="450" y="678" text-anchor="middle" fill="#8fa0b3" font-size="11" transform="translate(0,-8)"></text>
+
+  <!-- Versatz-Hinweis Chassis -->
+  <path d="M363,478 L372,486" stroke="#e0c04a" stroke-width="1"/>
+  <text x="376" y="500" fill="#e0c04a" font-size="10">leicht versetzt,</text>
+  <text x="376" y="512" fill="#e0c04a" font-size="10">nicht Kammer-mittig</text>
+
+  <!-- Legende -->
+  <g transform="translate(0,700)">
+    <rect x="80" y="0" width="840" height="110" rx="8" fill="#1a1f27" stroke="#3a4452"/>
+    <text x="500" y="20" text-anchor="middle" fill="#f2f2f2" font-size="13" font-weight="bold">Legende – Änderungen gegenüber dem bisherigen Gehäuse</text>
+
+    <text x="100" y="42" fill="#dfe6ec" font-size="12">1. Tiefe 12 → 16 cm (mehr Volumen, entkoppelt Kammer-Raummoden)</text>
+    <text x="100" y="62" fill="#dfe6ec" font-size="12">2. Breite 25 → 26 cm (bricht das fast würfelförmige Kammerverhältnis weiter auf)</text>
+    <text x="100" y="82" fill="#dfe6ec" font-size="12">3. Chassis in ≈ 8° angewinkelten Einbau-Cups (Toe-in) statt starr geradeaus</text>
+    <text x="100" y="102" fill="#dfe6ec" font-size="12">4. Frontkanten mit R ≈ 8 mm gerundet, Chassis leicht außermittig versetzt</text>
+
+    <text x="560" y="42" fill="#dfe6ec" font-size="12">5. Trennwand leicht angewinkelt statt exakt parallel (zusätzliche Modenglättung)</text>
+    <text x="560" y="62" fill="#dfe6ec" font-size="12">6. Zusätzliche Verstrebungen Front↔Rückwand je Kammer</text>
+    <text x="560" y="82" fill="#dfe6ec" font-size="12">7. Frontplatte verstärkt (~6 mm statt 4 mm), Rest unverändert (Bedämpfung etc.)</text>
+    <text x="560" y="102" fill="#dfe6ec" font-size="12">8. Alle Maßnahmen aus Abschnitt 1–9 bleiben zusätzlich gültig</text>
+  </g>
+</svg>

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 800" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#9fb3c8"/>
+    </marker>
+    <marker id="arrow2" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#c8c8c8"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="900" height="800" fill="#12161b"/>
+
+  <text x="450" y="32" text-anchor="middle" fill="#f2f2f2" font-size="21" font-weight="bold">Schallausbreitung iRadio-Box – 2× Monacor FR8 (Draufsicht)</text>
+  <text x="450" y="53" text-anchor="middle" fill="#8fa0b3" font-size="13">Gehäuse 12 × 25 × 12 cm, beide Chassis frontabstrahlend</text>
+
+  <!-- Hörraum-Bereich -->
+  <text x="450" y="80" text-anchor="middle" fill="#7f93a8" font-size="13" font-style="italic">Hörraum</text>
+
+  <!-- 200 Hz Keulen (breit, nahezu Kugelstrahler) -->
+  <path d="M375,460 L158.34,421.80 A220,220 0 0 1 591.66,421.80 Z" fill="#e0812c" fill-opacity="0.15"/>
+  <path d="M525,460 L308.34,421.80 A220,220 0 0 1 741.66,421.80 Z" fill="#e0812c" fill-opacity="0.15"/>
+
+  <!-- 1 kHz Keulen (mittel) -->
+  <path d="M375,460 L219.44,304.44 A220,220 0 0 1 530.56,304.44 Z" fill="#4fae5a" fill-opacity="0.22"/>
+  <path d="M525,460 L369.44,304.44 A220,220 0 0 1 680.56,304.44 Z" fill="#4fae5a" fill-opacity="0.22"/>
+
+  <!-- 4 kHz Keulen (eng, gebündelt) -->
+  <path d="M375,460 L307.02,250.77 A220,220 0 0 1 442.98,250.77 Z" fill="#4aa3df" fill-opacity="0.38"/>
+  <path d="M525,460 L457.02,250.77 A220,220 0 0 1 592.98,250.77 Z" fill="#4aa3df" fill-opacity="0.38"/>
+
+  <!-- Gehäuse Draufsicht -->
+  <rect x="300" y="460" width="300" height="144" fill="#1e2530" stroke="#5c6b7a" stroke-width="2"/>
+  <!-- Trennwand zwischen L/R Kammer -->
+  <line x1="450" y1="460" x2="450" y2="604" stroke="#c0392b" stroke-width="3" stroke-dasharray="6,3"/>
+  <text x="450" y="618" text-anchor="middle" fill="#e08a80" font-size="11">Trennwand (luftdicht) –</text>
+  <text x="450" y="631" text-anchor="middle" fill="#e08a80" font-size="11">verhindert Übersprechen L ↔ R</text>
+
+  <!-- Frontplatte / Rückwand Beschriftung -->
+  <text x="303" y="454" fill="#8fa0b3" font-size="11">Frontplatte (Chassis-Ebene)</text>
+
+  <!-- Chassis als Kreise -->
+  <circle cx="375" cy="460" r="24" fill="#2b323c" stroke="#9fb3c8" stroke-width="2"/>
+  <circle cx="375" cy="460" r="12" fill="#4a5666"/>
+  <text x="375" y="446" text-anchor="middle" fill="#f2f2f2" font-size="13" font-weight="bold">L</text>
+
+  <circle cx="525" cy="460" r="24" fill="#2b323c" stroke="#9fb3c8" stroke-width="2"/>
+  <circle cx="525" cy="460" r="12" fill="#4a5666"/>
+  <text x="525" y="446" text-anchor="middle" fill="#f2f2f2" font-size="13" font-weight="bold">R</text>
+
+  <!-- Stehende Welle Illustration in der rechten Kammer -->
+  <line x1="480" y1="472" x2="480" y2="592" stroke="#c8c8c8" stroke-width="1.5" marker-start="url(#arrow2)" marker-end="url(#arrow2)"/>
+  <text x="580" y="530" text-anchor="middle" fill="#c8c8c8" font-size="11">stehende Welle</text>
+  <text x="580" y="543" text-anchor="middle" fill="#c8c8c8" font-size="11">(Kammer ≈ Würfel)</text>
+  <text x="580" y="556" text-anchor="middle" fill="#c8c8c8" font-size="11">≈ 1,44–1,53 kHz</text>
+
+  <!-- Rückwand Label -->
+  <text x="450" y="646" text-anchor="middle" fill="#8fa0b3" font-size="11">Gehäuse-Rückwand</text>
+
+  <!-- Baffle-Step Hinweis an der Gehäusekante -->
+  <path d="M300,460 L250,430" stroke="#8fa0b3" stroke-width="1.2"/>
+  <text x="140" y="424" fill="#8fa0b3" font-size="11">Schallbeugung an Gehäusekante</text>
+  <text x="140" y="437" fill="#8fa0b3" font-size="11">(Baffle Step) ab ≈ 460 Hz</text>
+
+  <!-- Legende -->
+  <g transform="translate(0,672)">
+    <rect x="150" y="0" width="600" height="108" rx="8" fill="#1a1f27" stroke="#3a4452"/>
+    <text x="450" y="20" text-anchor="middle" fill="#f2f2f2" font-size="13" font-weight="bold">Legende – Öffnungswinkel der Abstrahlung je Frequenzband</text>
+
+    <rect x="180" y="34" width="16" height="16" fill="#e0812c" fill-opacity="0.5"/>
+    <text x="204" y="47" fill="#dfe6ec" font-size="12">≈ 200 Hz – Halbwinkel ± 80° (nahezu Kugelstrahler)</text>
+
+    <rect x="180" y="58" width="16" height="16" fill="#4fae5a" fill-opacity="0.6"/>
+    <text x="204" y="71" fill="#dfe6ec" font-size="12">≈ 1 kHz – Halbwinkel ± 45° (beginnende Richtwirkung)</text>
+
+    <rect x="180" y="82" width="16" height="16" fill="#4aa3df" fill-opacity="0.7"/>
+    <text x="204" y="95" fill="#dfe6ec" font-size="12">≈ 4 kHz – Halbwinkel ± 18° (Bündelung / Beaming, Ø-Chassis ≈ 6,5 cm)</text>
+  </g>
+</svg>

@@ -4,7 +4,7 @@
 // ============================================================
 
 // ── Firmware-Version ────────────────────────────────────────
-#define FW_VERSION      "4.4.0"
+#define FW_VERSION      "4.5.0"
 #define DEVICE_NAME     "iRadio"
 
 // ── I²S-Bus ──────────────────────────────────────────────────
@@ -126,6 +126,13 @@
 // ── Dateisystem ─────────────────────────────────────────────
 #define STATIONS_FILE     "/stations.json"
 #define EQ_PROFILES_FILE  "/eq_profiles.json"
+
+// ── Test-MP3 (Expert-Tab: eigene Datei hochladen & zum A/B-Vergleich
+//   mit dem HW-EQ abspielen) – LittleFS-Partition ist mit ca. 3,4 MB
+//   knapp bemessen, daher Upload-Größe zusätzlich per freiem Speicher
+//   zur Laufzeit begrenzt (siehe WebMgr::setupRoutes()).
+#define TEST_MP3_FILE           "/testaudio.mp3"
+#define TEST_MP3_FREE_MARGIN    65536   // 64 KB Sicherheitsreserve auf dem FS
 
 // ── Serieller Monitor ───────────────────────────────────────
 #define SERIAL_BAUD     115200

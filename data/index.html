@@ -334,6 +334,21 @@
     </div>
 
     <div class="card">
+      <div class="card-title">&#x1F3B5; Test-MP3 (A/B-Vergleich)</div>
+      <div id="testmp3-info" style="font-size:.8rem;color:var(--muted);margin-bottom:10px">L&#228;dt&#x2026;</div>
+      <input type="file" id="testmp3-file" accept=".mp3" style="width:100%;margin-bottom:10px">
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost btn-sm" style="flex:1" onclick="testMp3Upload()">&#x2B06; Hochladen</button>
+        <button class="btn btn-primary btn-sm" style="flex:1" onclick="testMp3Play()" id="testmp3-play-btn" disabled>&#9654; Abspielen</button>
+        <button class="btn btn-danger btn-sm" onclick="testMp3Delete()" id="testmp3-del-btn" disabled>&#128465;</button>
+      </div>
+      <div id="testmp3-progress-wrap" style="display:none;margin-top:10px">
+        <div class="ota-progress-bar-bg"><div id="testmp3-progress-bar" class="ota-progress-bar"></div></div>
+      </div>
+      <div class="eq-hint">Eigene MP3 hochladen, mit HW-EQ anh&#246;ren und mit dem Radio-Stream vergleichen. Nur eine Datei gleichzeitig, begrenzt durch freien LittleFS-Speicher.</div>
+    </div>
+
+    <div class="card">
       <div class="card-title">&#x2B06; Firmware-Update (OTA)</div>
       <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px">
         <div>
@@ -666,7 +681,7 @@ function switchTab(name) {
   document.querySelectorAll('.tab-page').forEach(el => el.classList.toggle('active', el.id === 'tab-' + name));
   document.querySelectorAll('.tab-btn').forEach(el => el.classList.toggle('active', el.dataset.tab === name));
   localStorage.setItem('iradio_tab', name);
-  if (name === 'expert')   { loadStations(); loadEQProfiles(); }
+  if (name === 'expert')   { loadStations(); loadEQProfiles(); loadTestMp3Status(); }
   if (name === 'settings') { loadStations(); loadLedColors(); }
   if (name === 'info')     loadInfo();
 }
@@ -1269,6 +1284,72 @@ function otaUpload() {
       setTimeout(() => location.reload(), 8000);
     });
   }
+}
+
+// ================================================================
+//  Test-MP3 (Expert-Tab, A/B-Vergleich mit HW-EQ)
+// ================================================================
+function fmtBytes(n) {
+  if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(2) + ' MB';
+  if (n >= 1024) return (n / 1024).toFixed(1) + ' KB';
+  return n + ' B';
+}
+async function loadTestMp3Status() {
+  if (DEMO) {
+    document.getElementById('testmp3-info').textContent = 'Im Demo-Modus nicht verf\u00fcgbar';
+    return;
+  }
+  try {
+    const r = await apiFetch('/api/testmp3');
+    const d = await r.json();
+    const info = document.getElementById('testmp3-info');
+    const freeTxt = fmtBytes(d.freeBytes) + ' frei von ' + fmtBytes(d.totalBytes);
+    info.textContent = (d.exists ? fmtBytes(d.size) + ' hochgeladen \u2013 ' : 'Keine Test-MP3 hochgeladen \u2013 ') + freeTxt;
+    document.getElementById('testmp3-play-btn').disabled = !d.exists;
+    document.getElementById('testmp3-del-btn').disabled  = !d.exists;
+  } catch(e) {}
+}
+function testMp3Upload() {
+  if (DEMO) { toast('Im Demo-Modus nicht verf\u00fcgbar', true); return; }
+  const file = document.getElementById('testmp3-file').files[0];
+  if (!file) { toast('Bitte eine MP3-Datei w\u00e4hlen', true); return; }
+  if (!file.name.toLowerCase().endsWith('.mp3')) { toast('Nur .mp3-Dateien erlaubt', true); return; }
+  const wrap = document.getElementById('testmp3-progress-wrap');
+  const bar  = document.getElementById('testmp3-progress-bar');
+  wrap.style.display = 'block'; bar.style.width = '0%';
+  const fd = new FormData(); fd.append('data', file, file.name);
+  const xhr = new XMLHttpRequest(); xhr.open('POST', '/api/testmp3');
+  xhr.upload.onprogress = e => {
+    if (e.lengthComputable) bar.style.width = Math.round(e.loaded / e.total * 100) + '%';
+  };
+  xhr.onload = () => {
+    try {
+      const d = JSON.parse(xhr.responseText);
+      if (d.ok) { toast('Test-MP3 hochgeladen \u2713'); document.getElementById('testmp3-file').value = ''; }
+      else toast(d.error || 'Upload fehlgeschlagen', true);
+    } catch { toast('Upload fehlgeschlagen', true); }
+    wrap.style.display = 'none';
+    loadTestMp3Status();
+  };
+  xhr.onerror = () => { toast('Upload fehlgeschlagen', true); wrap.style.display = 'none'; };
+  xhr.send(fd);
+}
+async function testMp3Play() {
+  if (DEMO) { toast('Im Demo-Modus nicht verf\u00fcgbar', true); return; }
+  try {
+    const r = await apiFetch('/api/testmp3/play');
+    const d = await r.json();
+    if (!d.ok) { toast(d.error || 'Wiedergabe fehlgeschlagen', true); return; }
+    await refreshStatus();
+  } catch(e) { toast('Wiedergabe fehlgeschlagen', true); }
+}
+async function testMp3Delete() {
+  if (DEMO) { toast('Im Demo-Modus nicht verf\u00fcgbar', true); return; }
+  try {
+    await apiFetch('/api/testmp3', { method: 'DELETE' });
+    toast('Test-MP3 gel\u00f6scht \u2713');
+    loadTestMp3Status();
+  } catch(e) { toast('L\u00f6schen fehlgeschlagen', true); }
 }
 
 // ================================================================

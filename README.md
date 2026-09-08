@@ -4,7 +4,7 @@
 
 # iRadio – ESP32-S3 Internet Radio
 
-![Firmware](https://img.shields.io/badge/Firmware-v4.4.0-blue.png)
+![Firmware](https://img.shields.io/badge/Firmware-v4.5.0-blue.png)
 ![Platform](https://img.shields.io/badge/Platform-ESP32--S3-green.png)
 ![Framework](https://img.shields.io/badge/Framework-Arduino%20%7C%20PlatformIO-orange.png)
 ![License](https://img.shields.io/badge/License-MIT-yellow.png)
@@ -395,6 +395,11 @@ src/config.h  →  #define FW_VERSION  "3.0.0"
 ---
 
 ## Changelog
+
+### v4.5.0
+- **Neu:** Test-MP3-Upload im Expert-Tab (`POST /api/testmp3`, `GET /api/testmp3/play`, `DELETE /api/testmp3`) – eigene MP3-Datei hochladen und zum A/B-Vergleich mit dem HW-EQ abspielen (Wiedergabe direkt aus LittleFS via `AudioPlayer::play()`/`connecttoFS()`, kein Umweg über einen Stream)
+  - Upload-Größe wird zur Laufzeit gegen den tatsächlich freien LittleFS-Speicher geprüft (Partition ist mit ca. 3,4 MB knapp bemessen); zu große Dateien werden abgelehnt statt den Speicher vollzuschreiben
+  - **→ Firmware- und Filesystem-Update nötig.**
 
 ### v4.4.0
 - **Neu:** UDP-Broadcast-Discovery (`DiscoveryMgr`, Port 4210, ähnlich Tasmota/Shelly) als Fallback, wenn `http://iradio.local` nicht auflösbar ist (v. a. Android-Browser ohne mDNS/Bonjour-Unterstützung) – Gerät antwortet auf den Magic-String `IRADIO_DISCOVER` per Unicast mit JSON (Name, Hostname, IP, MAC, Firmware-Version)

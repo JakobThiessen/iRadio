@@ -34,7 +34,10 @@ public:
     void loop();
 
     void play(const Station& station);
-    void play(const String& url);
+    // name optional: bleibt leer -> _stationName bleibt unverändert (Sender-Play);
+    // gesetzt -> überschreibt _stationName (z.B. "Test-MP3" für lokale Testdatei).
+    // url mit führendem "/" -> lokale Datei aus LittleFS statt Stream-URL.
+    void play(const String& url, const String& name = "");
     void stop();
     bool isPlaying() const { return _state == PlayState::PLAYING || _state == PlayState::CONNECTING; }
 

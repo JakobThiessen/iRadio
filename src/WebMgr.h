@@ -42,6 +42,10 @@ private:
     AsyncWebServer  _server;
     AsyncWebSocket  _ws;
 
+    // Upload-Zustand für POST /api/testmp3 (Test-MP3, Expert-Tab)
+    File _testMp3UploadFile;
+    bool _testMp3UploadOk = false;
+
     void setupRoutes();
     void setupWebSocket();
     void handleNotFound(AsyncWebServerRequest* req);

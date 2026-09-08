@@ -5,6 +5,7 @@
 #include "DebugLog.h"
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
+#include <LittleFS.h>
 
 AudioPlayer* AudioPlayer::instance = nullptr;
 
@@ -371,11 +372,12 @@ void AudioPlayer::play(const Station& station) {
     }
 }
 
-void AudioPlayer::play(const String& url) {
+void AudioPlayer::play(const String& url, const String& name) {
     AudioCommand cmd{};
     cmd.type = AudioCommand::Type::PLAY;
     strncpy(cmd.url, url.c_str(), sizeof(cmd.url) - 1);
-    // Name bleibt leer -> _doPlay behält den aktuellen _stationName bei.
+    strncpy(cmd.name, name.c_str(), sizeof(cmd.name) - 1);
+    // Name leer -> _doPlay behält den aktuellen _stationName bei.
     if (xQueueSend(_cmdQueue, &cmd, 0) != pdTRUE) {
         DebugLog::add("[Audio] Kommando-Queue voll - play() verworfen");
     }
@@ -503,12 +505,28 @@ void AudioPlayer::_doPlay(const String& url, const String& name) {
         if (_onBitrate) _onBitrate(0);
     }
     setState(PlayState::CONNECTING);
-    String resolvedUrl = _resolveStreamUrl(url);
-    bool ok = _audio.connecttohost(resolvedUrl.c_str());
-    if (!ok) {
-        DebugLog::addf("[Audio] FEHLER: connecttohost() fehlgeschlagen fuer %s", resolvedUrl.c_str());
-        setState(PlayState::ERROR);
+
+    bool ok;
+    if (url.startsWith("/")) {
+        // Lokale Datei aus LittleFS (z.B. hochgeladene Test-MP3) - keine
+        // Redirect-/Playlist-Aufloesung noetig, direkt per Dateisystem-API.
+        ok = _audio.connecttoFS(LittleFS, url.c_str());
+        if (ok) {
+            // Anders als bei Netzwerk-Streams gibt es hier kein ICY-/HTTP-
+            // Callback (audio_info/audio_showstation), das PLAYING setzt ->
+            // ohne diesen expliziten Aufruf bliebe der Verstaerker (TAS5805
+            // wird erst bei PLAYING aus Hi-Z geholt, siehe setState()) stumm,
+            // obwohl der Decoder bereits Samples liefert.
+            setState(PlayState::PLAYING);
+        } else {
+            DebugLog::addf("[Audio] FEHLER: connecttoFS() fehlgeschlagen fuer %s", url.c_str());
+        }
+    } else {
+        String resolvedUrl = _resolveStreamUrl(url);
+        ok = _audio.connecttohost(resolvedUrl.c_str());
+        if (!ok) DebugLog::addf("[Audio] FEHLER: connecttohost() fehlgeschlagen fuer %s", resolvedUrl.c_str());
     }
+    if (!ok) setState(PlayState::ERROR);
 }
 
 void AudioPlayer::_doStop() {
