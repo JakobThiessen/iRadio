@@ -9,6 +9,7 @@
   <a href="https://www.linkedin.com/in/jakob-thie%C3%9Fen-06369038a"><img src="https://img.shields.io/badge/LinkedIn-Profile-blue?style=for-the-badge" alt="LinkedIn"></a>
   <a href="https://github.com/JakobThiessen/iRadio/releases/latest"><img src="https://img.shields.io/github/v/release/JakobThiessen/iRadio?sort=semver&label=release&style=for-the-badge" alt="Release"></a>
   <a href="https://github.com/JakobThiessen/iRadio/releases"><img src="https://img.shields.io/github/downloads/JakobThiessen/iRadio/total?style=for-the-badge" alt="Downloads"></a>
+  <a href="https://github.com/JakobThiessen/iRadio"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FJakobThiessen%2FiRadio%2Ftraffic-data%2Fbadge-clones.json&style=for-the-badge" alt="Clones"></a>
   <a href="https://github.com/JakobThiessen/iRadio/commits/main"><img src="https://img.shields.io/github/last-commit/JakobThiessen/iRadio?style=for-the-badge" alt="Last commit"></a>
   <a href="https://github.com/JakobThiessen/iRadio/stargazers"><img src="https://img.shields.io/github/stars/JakobThiessen/iRadio?style=for-the-badge" alt="Stars"></a>
   <a href="https://github.com/JakobThiessen/iRadio/issues"><img src="https://img.shields.io/github/issues/JakobThiessen/iRadio?style=for-the-badge" alt="Issues"></a>
