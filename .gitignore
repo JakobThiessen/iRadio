@@ -32,3 +32,6 @@ release_v*/
 *-backups/
 .vscode/mcp.json
 .vscode/settings.json
+
+# 3D-Exporte (aus FCStd erzeugbar)
+3d model/exporte/
