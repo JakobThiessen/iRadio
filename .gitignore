@@ -24,3 +24,6 @@ hardware/~*.lck
 
 # 3D-Modelle (große Binärdateien, nicht im Repo)
 hardware/3d/
+
+# Release-Ordner (Binaries werden manuell als GitHub-Release hochgeladen)
+release_v*/
