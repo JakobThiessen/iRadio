@@ -98,6 +98,15 @@ Die iRadio-Platine vereint ESP32-S3-DevKitC-1, TAS5805M Class-D-Stereoverstärke
 **3D-Ansicht Rückseite:**
 
 ![PCB 3D Rückseite](hardware/pict_2.png)
+
+**Lautsprechergehäuse (FreeCAD, MDF 12 mm, Visaton FRS 8, Bassreflex-Rohr):**
+
+![Lautsprecher 3D Ansicht](hardware/speaker_iso.png)
+
+**Durchsicht – Treiber, Bassreflex-Rohr (ID 25 / L 84 mm, ca. 85 Hz) und Platine:**
+
+![Lautsprecher 3D Durchsicht](hardware/speaker_iso_transparent.png)
+
 | `USB` (native ESP32-S3) | Firmware-Upload + Serieller Monitor (COM7 o.ä.) |
 
 > Der tatsächliche COM-Port kann abweichen. In der Geräteverwaltung unter *Anschlüsse (COM & LPT)* nachsehen.
