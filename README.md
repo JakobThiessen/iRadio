@@ -4,10 +4,18 @@
 
 # iRadio – ESP32-S3 Internet Radio
 
-![Firmware](https://img.shields.io/badge/Firmware-v4.5.0-blue.png)
-![Platform](https://img.shields.io/badge/Platform-ESP32--S3-green.png)
-![Framework](https://img.shields.io/badge/Framework-Arduino%20%7C%20PlatformIO-orange.png)
-![License](https://img.shields.io/badge/License-MIT-yellow.png)
+<p align="center">
+  <a href="https://x.com/JakobThiessen"><img src="https://img.shields.io/badge/X-Follow-000000?style=for-the-badge&logo=x&logoColor=white" alt="X"></a>
+  <a href="https://www.linkedin.com/in/jakob-thie%C3%9Fen-06369038a"><img src="https://img.shields.io/badge/LinkedIn-Profile-blue?style=for-the-badge" alt="LinkedIn"></a>
+  <a href="https://github.com/JakobThiessen/iRadio/releases/latest"><img src="https://img.shields.io/github/v/release/JakobThiessen/iRadio?sort=semver&label=release&style=for-the-badge" alt="Release"></a>
+  <a href="https://github.com/JakobThiessen/iRadio/releases"><img src="https://img.shields.io/github/downloads/JakobThiessen/iRadio/total?style=for-the-badge" alt="Downloads"></a>
+  <a href="https://github.com/JakobThiessen/iRadio/commits/main"><img src="https://img.shields.io/github/last-commit/JakobThiessen/iRadio?style=for-the-badge" alt="Last commit"></a>
+  <a href="https://github.com/JakobThiessen/iRadio/stargazers"><img src="https://img.shields.io/github/stars/JakobThiessen/iRadio?style=for-the-badge" alt="Stars"></a>
+  <a href="https://github.com/JakobThiessen/iRadio/issues"><img src="https://img.shields.io/github/issues/JakobThiessen/iRadio?style=for-the-badge" alt="Issues"></a>
+  <img src="https://img.shields.io/badge/Platform-ESP32--S3-green?style=for-the-badge" alt="Platform ESP32-S3">
+  <img src="https://img.shields.io/badge/Framework-Arduino%20%7C%20PlatformIO-orange?style=for-the-badge" alt="Framework">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/JakobThiessen/iRadio?style=for-the-badge" alt="MIT license"></a>
+</p>
 
 Internet-Radio auf Basis eines ESP32-S3-DevKitC-1 mit I²S-Verstärker, WS2812-LED und moderner Web-Oberfläche.
 
