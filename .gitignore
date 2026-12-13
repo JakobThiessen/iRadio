@@ -27,3 +27,8 @@ hardware/3d/
 
 # Release-Ordner (Binaries werden manuell als GitHub-Release hochgeladen)
 release_v*/
+
+# KiCad-Backups, lokale VS-Code-Dateien
+*-backups/
+.vscode/mcp.json
+.vscode/settings.json

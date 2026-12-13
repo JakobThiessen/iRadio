@@ -1,19 +1,21 @@
-# Akustik-Optimierung des Lautsprechergehäuses (2× Monacor FR8)
+# Akustik-Optimierung des Lautsprechergehäuses (2× Visaton FR8)
 
 Dieses Dokument beschreibt, wie das bestehende 3D-gedruckte Gehäuse (12 cm hoch × 25 cm breit × 12 cm tief,
-zwei nach vorne abstrahlende Monacor-FR8-Breitbandchassis, je 10 W) akustisch bestmöglich ausgenutzt werden kann,
+zwei nach vorne abstrahlende Visaton-FR8-Breitbandchassis, je 10 W) akustisch bestmöglich ausgenutzt werden kann,
 inklusive der zugrundeliegenden Berechnungen und einer Visualisierung der Schallausbreitung.
 
 > **Material-Alternative:** Die Abschnitte 1–10 gehen von 3D-Druck mit dünnen (4 mm) Wänden aus. Wird das
 > Gehäuse stattdessen aus **12 mm MDF** gebaut, ändern sich Wandstärke-abhängige Zahlen (Nettovolumen,
 > Fc/Qtc) spürbar – siehe Abschnitt 11 für die neu gerechneten Werte und materialspezifische Bauhinweise.
 
-> **Hinweis zu den Chassis-Daten:** Monacor veröffentlicht für den FR8 (FR-8SQ) keine vollständigen
-> Thiele-Small-Parameter (Fs, Vas, Qts). Die Berechnungen unten, die diese Werte benötigen, verwenden daher
-> **typische Platzhalterwerte** für kleine 8-cm-Papier-Breitbandchassis (Fs ≈ 120 Hz, Vas ≈ 2,0 l, Qts ≈ 0,35–0,4).
-> Alle Berechnungen, die nur auf Gehäusegeometrie beruhen (Volumen, stehende Wellen, Baffle Step, Bündelung),
-> sind dagegen exakt und unabhängig von den unbekannten Chassis-Parametern. Abschnitt 6 zeigt, wie du Fs/Vas
-> selbst nachmessen kannst, falls du eine genauere Abstimmung willst.
+> **Hinweis zu den Chassis-Daten:** Visaton veröffentlicht für den FR8 vollständige Thiele-Small-Parameter
+> (Datenblatt: Fs = 150 Hz, Vas = 0,7 l, Qts = 1,09, Sd = 30 cm², Schallwandöffnung 75 mm). Alle Fc/Qtc-Rechnungen
+> unten (Abschnitt 2, 8, 10, 11) sind mit diesen **echten Werten** gerechnet. Wichtigster Befund: Qts = 1,09
+> liegt bereits deutlich über dem für eine gut bedämpfte Closed-Box üblichen Zielwert (≈ 0,5–0,7) – ein
+> geschlossenes Gehäuse kann Qtc rechnerisch **nur weiter erhöhen, nie senken** (siehe Abschnitt 2.3). Das passt
+> zu Visatons eigenen Einsatzempfehlungen (ELA-Zeilen, Deckenlautsprecher, Kontroll-Lautsprecher) – der FR8 ist
+> primär kein Hi-Fi-Treiber für kleine geschlossene Boxen. Berechnungen, die nur auf Gehäusegeometrie beruhen
+> (Volumen, stehende Wellen, Baffle Step, Bündelung), sind davon unberührt.
 
 ## 1. Kurz-Zusammenfassung (Checkliste)
 
@@ -28,8 +30,9 @@ inklusive der zugrundeliegenden Berechnungen und einer Visualisierung der Schall
 6. **EQ-Kompensation** im 15-Band-Hardware-EQ (`/api/eq15`): Bass-Shelf unterhalb ≈ 500 Hz anheben
    (Baffle-Step-Verlust) und ggf. Kerbe bei ≈ 1,4–1,5 kHz (Gehäuseresonanz) leicht absenken.
 7. **Aufstellung**: Hörposition mittig vor der Box halten – oberhalb ≈ 1,7 kHz bündelt das 8-cm-Chassis merklich.
-8. **Bassreflex nur optional** – bei diesem kleinen Nettovolumen ist eine gedämmte, geschlossene Kammer die
-   risikoärmere Wahl (siehe Abschnitt 5).
+8. **Qts des FR8 ist mit 1,09 sehr hoch** (reales Datenblatt, siehe Abschnitt 2.3) – jedes geschlossene
+   Gehäuse erhöht Qtc weiter (≈ 1,3–1,5 in allen gerechneten Varianten). Starke Innenbedämpfung ist deshalb
+   kein „Nice-to-have“, sondern die wichtigste Gegenmaßnahme gegen eine hörbare Bassüberhöhung um ≈ 180–200 Hz.
 
 Details und Berechnungen dazu in den folgenden Abschnitten.
 
@@ -39,7 +42,7 @@ Details und Berechnungen dazu in den folgenden Abschnitten.
 |---|---|
 | Gehäuse außen (H × B × T) | 12 cm × 25 cm × 12 cm |
 | Bruttovolumen außen | 3,6 l |
-| Chassis | 2× Monacor FR8, 8 cm Breitband, 10 W, beide frontabstrahlend |
+| Chassis | 2× Visaton FR8, 8 cm Breitband, 10 W, beide frontabstrahlend |
 | Material | 3D-Druck (FDM), Wandstärke hier mit 4 mm angenommen – Alternative: 12 mm MDF, siehe Abschnitt 11 |
 
 ### 2.1 Netto-Innenvolumen je Kammer
@@ -63,25 +66,47 @@ an die Bassausdehnung (siehe 2.2). Positiv: Für ein kleines 8-cm-Chassis ist ei
 dieser Größenordnung tatsächlich plausibel (siehe Beispielrechnung unten) – die Box ist nicht "zu klein",
 sie muss nur richtig bedämpft und abgedichtet sein.
 
-### 2.2 Geschlossenes Gehäuse: Abstimmung (Beispielrechnung)
+### 2.2 Geschlossenes Gehäuse: Abstimmung (mit echten Visaton-TSP)
 
 Für ein geschlossenes Gehäuse gilt:
 
 $$F_c = F_s \cdot \sqrt{1 + \dfrac{V_{as}}{V_b}} \qquad Q_{tc} = Q_{ts} \cdot \sqrt{1 + \dfrac{V_{as}}{V_b}}$$
 
-Mit den Platzhalterwerten $F_s = 120\,\text{Hz}$, $V_{as} = 2{,}0\,\text{l}$, $Q_{ts} = 0{,}38$ und
+Mit den realen Visaton-Datenblattwerten $F_s = 150\,\text{Hz}$, $V_{as} = 0{,}7\,\text{l}$, $Q_{ts} = 1{,}09$ und
 $V_b = 1{,}4\,\text{l}$:
 
 ```
-Kompliance-Verhältnis: 1 + Vas/Vb = 1 + 2,0/1,4 = 2,43
-√2,43 = 1,558
+Kompliance-Verhältnis: 1 + Vas/Vb = 1 + 0,7/1,4 = 1,50
+√1,50 = 1,225
 
-Fc  = 120 Hz × 1,558 ≈ 187 Hz   (Gehäuseresonanz / Bassabfall-Beginn)
-Qtc = 0,38 × 1,558   ≈ 0,59     (gut bedämpft, kein Dröhnen zu erwarten)
+Fc  = 150 Hz × 1,225 ≈ 184 Hz
+Qtc = 1,09 × 1,225   ≈ 1,34     (deutlich unterbedämpft – hörbare Bassüberhöhung/„Eintonbass“ um Fc zu erwarten)
 ```
 
-→ Unterhalb von ca. 180–200 Hz ist mit zunehmendem Bassabfall zu rechnen – für ein 10-W-Küchenradio mit
-8-cm-Chassis ist das ein realistisches, unauffälliges Ergebnis (kein "Wummern", aber auch kein Tiefbass).
+→ Anders als mit den ursprünglichen Platzhaltern berechnet, ist hier **kein** sauber bedämpfter Bassabfall zu
+erwarten, sondern eine Resonanzüberhöhung um ≈ 180 Hz. Siehe Abschnitt 2.3 für Einordnung und Gegenmaßnahmen.
+
+### 2.3 Qtc > 1: Warum ein geschlossenes Gehäuse dieses Chassis nicht „zähmen“ kann
+
+Mathematisch gilt für jede Closed-Box-Abstimmung $Q_{tc} = Q_{ts} \cdot \sqrt{1 + V_{as}/V_b} \geq Q_{ts}$ –
+der Faktor unter der Wurzel ist für jedes endliche $V_b > 0$ größer als 1. Ein geschlossenes Gehäuse kann
+Qtc also **nur erhöhen, nie senken**. Mit $Q_{ts} = 1{,}09$ bereits oberhalb des für eine gut bedämpfte
+Closed-Box üblichen Zielbereichs (Qtc ≈ 0,5–0,7) landet jede realistische Gehäusegröße zwangsläufig bei
+Qtc deutlich über 1 – unabhängig davon, ob das Gehäuse 0,9 l oder 2,0 l Nettovolumen hat (siehe Abschnitt
+10/11: Qtc bleibt in allen gerechneten Varianten zwischen ≈ 1,27 und 1,46).
+
+**Praktische Einordnung:**
+- Das passt zu Visatons eigenen Anwendungsbeispielen für den FR8 (ELA-Zeilen, Deckenlautsprecher,
+  Kontroll-Lautsprecher) – diese Einsatzfälle verwenden typischerweise **kein** kleines geschlossenes
+  Luftvolumen, sondern offenen Einbau oder große/unendliche Schallwände.
+- In der vorhandenen iRadio-Gehäusegeometrie (fest vorgegeben) ist ein Umstieg auf offenen Einbau nicht
+  praktikabel – das Gehäuse bleibt geschlossen, aber die Erwartungshaltung sollte angepasst werden: eine
+  hörbare, leicht „bassbetonte“ Überhöhung um ≈ 180–200 Hz ist wahrscheinlicher als ein neutraler Abfall.
+- **Gegenmaßnahme:** Starke Innenbedämpfung (Checkliste Punkt 2) wirkt hier doppelt wichtig – Faserdämmstoff
+  erhöht die akustischen Verluste in der Kammer über das hinaus, was die reinen Qts/Qes/Qms-Werte erfassen,
+  und kann die Resonanzüberhöhung hörbar abmildern, auch wenn das rechnerische Qtc unverändert bleibt.
+- Alternativ ließe sich der 15-Band-Hardware-EQ (`/api/eq15`) nutzen, um gezielt eine Kerbe um 180–200 Hz
+  einzufügen und die Resonanzüberhöhung elektronisch zu kompensieren, statt sie rein akustisch zu bekämpfen.
 
 ## 3. Stehende Wellen im Gehäuse (Kammerresonanzen)
 
@@ -160,10 +185,11 @@ notwendige Trennwand zwischen den Kammern (Abschnitt 6), der Doppelpfeil die ste
 
 ## 8. Optionale Abstimmung: Bassreflex/aperiodisch statt geschlossen
 
-Bei nur ca. 1,4 l Nettovolumen pro Kammer ist eine **präzise** Bassreflex-Abstimmung riskant, weil ohne
-genaue Fs/Vas/Qts-Werte des FR8 leicht eine überhöhte, unbedämpfte Resonanz am Tuningpunkt entsteht (hörbares
-"Dröhnen" oder Chuffing am kleinen Port bei den ohnehin geringen 10 W). Falls du dennoch experimentieren
-möchtest, gilt für die Helmholtz-Resonanz eines Bassreflex-Rohrs:
+Mit den echten Visaton-Werten ($Q_{ts} = 1{,}09$) ist eine klassische Bassreflex-Abstimmung (Zielbereich
+üblicherweise $Q_{ts} ≈ 0{,}35$–$0{,}5$) ebenfalls **nicht ideal** – ein so hoher Qts passt eher zu offenem
+Einbau als zu einem abgestimmten Resonanzrohr; am kleinen Port drohen zudem Chuffing-Geräusche bei den
+ohnehin geringen 10 W. Falls du dennoch experimentieren möchtest, gilt für die Helmholtz-Resonanz eines
+Bassreflex-Rohrs:
 
 $$f_b = \dfrac{c}{2\pi} \sqrt{\dfrac{S_p}{V_b \cdot L_{eff}}}$$
 
@@ -184,7 +210,9 @@ ohne exakte Chassis-Datenblattwerte.
 
 ## 9. Eigene Messung von Fs und Vas (optional, für genauere Berechnung)
 
-Falls du die Berechnungen in Abschnitt 2/8 mit echten Werten statt Platzhaltern durchführen willst:
+Die Berechnungen in Abschnitt 2.2/8 sind bereits mit den Visaton-Datenblattwerten gerechnet. Eine eigene
+Messung lohnt sich trotzdem, falls dein konkretes Exemplar fertigungsbedingt abweicht (typische
+Serienstreuung ±10–20 % bei Fs/Qts):
 
 1. **Fs (Freiluft-Resonanz) messen**: Chassis frei (nicht eingebaut) an einen bekannten Vorwiderstand
    (z. B. 100 Ω) in Reihe mit einem Sinus-Sweep-Generator (z. B. REW, kostenlos) anschließen und die
@@ -194,7 +222,8 @@ Falls du die Berechnungen in Abschnitt 2/8 mit echten Werten statt Platzhaltern 
    $V_{as}$ auflösen: $V_{as} = V_b \cdot \left(\left(\dfrac{F_c}{F_s}\right)^2 - 1\right)$.
 3. **Qts** ergibt sich aus der Impedanzkurve (Halbwertsbreite der Resonanzspitze) – REW berechnet das direkt.
 
-Mit diesen drei realen Werten liefern die Formeln in Abschnitt 2.2 und 8 exakte statt beispielhafte Ergebnisse.
+Mit einer eigenen Messung lassen sich die Formeln in Abschnitt 2.2 und 8 für dein konkretes Chassis-Exemplar
+noch genauer nachrechnen, statt dich auf die (meist etwas gerundeten) Datenblattwerte zu verlassen.
 
 ## 10. Gehäuse-Optimierung – wenn die Geometrie leicht angepasst werden darf
 
@@ -246,16 +275,17 @@ Spreizung der drei Moden:  vorher ≈ 90 Hz   →   neu ≈ 400 Hz
 Die drei Resonanzen liegen jetzt deutlich auseinander statt sich bei ≈ 1,44–1,53 kHz zu bündeln – die
 verbleibende Bedämpfung (Abschnitt 3/Checkliste) muss dadurch weniger Arbeit leisten und wirkt gleichmäßiger.
 
-**Netto-Luftvolumen und Abstimmung (mit denselben Platzhalter-TSP wie Abschnitt 2.2):**
+**Netto-Luftvolumen und Abstimmung (mit den echten Visaton-TSP aus Abschnitt 2.2):**
 
 ```
 Vb neu ≈ 11,2 × 12,4 × 15,2 cm − 0,12 l Verdrängung ≈ 1,99 l   (vorher: 1,4 l, +42 %)
 
-Fc  = 120 Hz × √(1 + 2,0/1,99) ≈ 170 Hz     (vorher ≈ 187 Hz)
-Qtc = 0,38 × √(1 + 2,0/1,99)   ≈ 0,54       (vorher ≈ 0,59, weiterhin gut bedämpft)
+Fc  = 150 Hz × √(1 + 0,7/1,99) ≈ 174 Hz     (vorher ≈ 184 Hz)
+Qtc = 1,09 × √(1 + 0,7/1,99)   ≈ 1,27       (vorher ≈ 1,34, weiterhin deutlich > 0,7, siehe Abschnitt 2.3)
 ```
 
-→ etwas tiefere nutzbare Grenzfrequenz, ohne in Richtung Dröhnen (hoher Qtc) zu wandern.
+→ Das größere Volumen senkt Fc/Qtc leicht, ändert aber nichts an der grundsätzlichen Qtc-Problematik aus
+Abschnitt 2.3 – die Innenbedämpfung bleibt die wichtigste Gegenmaßnahme.
 
 Nebeneffekt: Die größere Breite senkt den Baffle-Step-Punkt aus Abschnitt 4 minimal (115/0,26 m ≈ 442 Hz statt
 460 Hz) – akustisch kaum relevant, aber ebenfalls in die richtige Richtung.
@@ -349,23 +379,25 @@ Abschnitt 2/10 – die Wandstärke "kostet" bei einem so kompakten Gehäuse rela
 ### 11.3 Auswirkung auf Abstimmung und stehende Wellen (optimiertes Gehäuse, 12 mm MDF)
 
 ```
-Fc  = 120 Hz × √(1 + 2,0/1,34) ≈ 189 Hz     (3D-Druck 4 mm: ≈ 170 Hz)
-Qtc = 0,38 × √(1 + 2,0/1,34)   ≈ 0,60       (3D-Druck 4 mm: ≈ 0,54, weiterhin unkritisch < 0,7)
+Fc  = 150 Hz × √(1 + 0,7/1,34) ≈ 185 Hz     (3D-Druck 4 mm: ≈ 174 Hz)
+Qtc = 1,09 × √(1 + 0,7/1,34)   ≈ 1,35       (3D-Druck 4 mm: ≈ 1,27 – in beiden Fällen deutlich > 0,7, siehe 2.3)
 
 Innenmaße Kammer: 9,6 × 11,2 × 13,6 cm  → Verhältnis 1 : 1,17 : 1,42  (weiterhin gut gespreizt)
 Stehende Wellen:  Höhe 1786 Hz · Breite 1531 Hz · Tiefe 1261 Hz       (Spreizung ≈ 525 Hz)
 ```
 
-Fc verschiebt sich durch das etwas geringere Nettovolumen leicht nach oben (≈ 189 statt ≈ 170 Hz) – im
-Bassbereich eine gehörmäßig kleine Verschiebung (< 20 Hz). Die Kammerproportionen aus Abschnitt 10 bleiben
-auch mit 12 mm MDF gut über ~500 Hz gespreizt statt gebündelt (vgl. Abschnitt 3). In Summe überwiegt der
-Steifigkeits-/Dämpfungsvorteil von MDF den kleinen Volumenverlust gegenüber dünnem 3D-Druck.
+Fc verschiebt sich durch das etwas geringere Nettovolumen leicht nach oben (≈ 185 statt ≈ 174 Hz) – im
+Bassbereich eine gehörmäßig kleine Verschiebung (≈ 11 Hz). Die Kammerproportionen aus Abschnitt 10 bleiben
+auch mit 12 mm MDF gut über ~500 Hz gespreizt statt gebündelt (vgl. Abschnitt 3). Am grundsätzlichen
+Qtc-Befund aus Abschnitt 2.3 ändert die Materialwahl nichts – das ist eine reine Luftfedereigenschaft, keine
+Material-/Steifigkeitsfrage. In Summe überwiegt der Steifigkeits-/Dämpfungsvorteil von MDF trotzdem den
+kleinen Volumenverlust gegenüber dünnem 3D-Druck.
 
 ### 11.4 Volumen zurückgewinnen (falls gewünscht)
 
 Um mit 12 mm MDF exakt auf das 3D-Druck-Volumen von ≈ 2,0 l zu kommen, müsste die Tiefe bei gleicher
 Höhe/Breite auf ≈ 22 cm steigen – für ein Tischradio meist unpraktisch tief. Empfehlung: bei 16 cm Tiefe
-bleiben und die ca. 19 Hz höhere Fc akzeptieren, statt das Gehäuse unnötig zu vertiefen.
+bleiben und die ca. 11 Hz höhere Fc akzeptieren, statt das Gehäuse unnötig zu vertiefen.
 
 ### 11.5 Praktische Bauhinweise für MDF
 
