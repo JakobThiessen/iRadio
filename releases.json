@@ -868,5 +868,150 @@
       ],
       "tag": "v1.3.0"
     }
+  ],
+  "2026-12-23": [
+    {
+      "assets": [
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.5.0-bootloader.bin"
+        },
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.5.0-firmware.bin"
+        },
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.5.0-littlefs.bin"
+        },
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.5.0-partitions.bin"
+        }
+      ],
+      "tag": "v4.5.0"
+    },
+    {
+      "assets": [
+        {
+          "downloads": 1,
+          "name": "iRadio-v4.4.0-bootloader.bin"
+        },
+        {
+          "downloads": 1,
+          "name": "iRadio-v4.4.0-firmware.bin"
+        },
+        {
+          "downloads": 1,
+          "name": "iRadio-v4.4.0-littlefs.bin"
+        },
+        {
+          "downloads": 1,
+          "name": "iRadio-v4.4.0-partitions.bin"
+        }
+      ],
+      "tag": "v4.4.0"
+    },
+    {
+      "assets": [
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.2.2-bootloader.bin"
+        },
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.2.2-firmware.bin"
+        },
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.2.2-littlefs.bin"
+        },
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.2.2-partitions.bin"
+        }
+      ],
+      "tag": "v4.2.2"
+    },
+    {
+      "assets": [
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.2.1-bootloader.bin"
+        },
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.2.1-firmware.bin"
+        },
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.2.1-littlefs.bin"
+        },
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.2.1-partitions.bin"
+        }
+      ],
+      "tag": "v4.2.1"
+    },
+    {
+      "assets": [
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.2.0-bootloader.bin"
+        },
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.2.0-firmware.bin"
+        },
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.2.0-littlefs.bin"
+        },
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.2.0-partitions.bin"
+        }
+      ],
+      "tag": "v4.2.0"
+    },
+    {
+      "assets": [
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.1.0-bootloader.bin"
+        },
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.1.0-firmware.bin"
+        },
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.1.0-littlefs.bin"
+        },
+        {
+          "downloads": 0,
+          "name": "iRadio-v4.1.0-partitions.bin"
+        }
+      ],
+      "tag": "v4.1.0"
+    },
+    {
+      "assets": [
+        {
+          "downloads": 0,
+          "name": "firmware.bin"
+        },
+        {
+          "downloads": 3,
+          "name": "gerber.zip"
+        },
+        {
+          "downloads": 0,
+          "name": "littlefs.bin"
+        }
+      ],
+      "tag": "v1.3.0"
+    }
   ]
 }
