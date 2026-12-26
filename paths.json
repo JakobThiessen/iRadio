@@ -556,5 +556,67 @@
       "title": "/blob/main/doc/Lautsprecher-Akustik.pdf",
       "uniques": 1
     }
+  ],
+  "2026-12-26": [
+    {
+      "count": 16,
+      "path": "/JakobThiessen/iRadio",
+      "title": "Overview",
+      "uniques": 2
+    },
+    {
+      "count": 4,
+      "path": "/JakobThiessen/iRadio/graphs/traffic",
+      "title": "/graphs/traffic",
+      "uniques": 1
+    },
+    {
+      "count": 4,
+      "path": "/JakobThiessen/iRadio/pulls",
+      "title": "/pulls",
+      "uniques": 1
+    },
+    {
+      "count": 4,
+      "path": "/JakobThiessen/iRadio/pulse",
+      "title": "/pulse",
+      "uniques": 1
+    },
+    {
+      "count": 2,
+      "path": "/JakobThiessen/iRadio/tree/main/3d model",
+      "title": "/tree/main/3d model",
+      "uniques": 2
+    },
+    {
+      "count": 2,
+      "path": "/JakobThiessen/iRadio/tree/main/doc",
+      "title": "/tree/main/doc",
+      "uniques": 2
+    },
+    {
+      "count": 1,
+      "path": "/JakobThiessen/iRadio/blob/main/3d model/Board_iRadio.step",
+      "title": "/blob/main/3d model/Board_iRadio.step",
+      "uniques": 1
+    },
+    {
+      "count": 1,
+      "path": "/JakobThiessen/iRadio/blob/main/3d model/iRadio_MDF12_FRS8_4Ohm_Bassreflex.FCStd",
+      "title": "/blob/main/3d model/iRadio_MDF12_FRS8_4Ohm_Bassreflex.FCStd",
+      "uniques": 1
+    },
+    {
+      "count": 1,
+      "path": "/JakobThiessen/iRadio/blob/main/doc/FR 8_2007_2008.pdf",
+      "title": "/blob/main/doc/FR 8_2007_2008.pdf",
+      "uniques": 1
+    },
+    {
+      "count": 1,
+      "path": "/JakobThiessen/iRadio/blob/main/doc/Lautsprecher-Akustik.pdf",
+      "title": "/blob/main/doc/Lautsprecher-Akustik.pdf",
+      "uniques": 1
+    }
   ]
 }
