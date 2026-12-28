@@ -680,5 +680,67 @@
       "title": "/blob/main/doc/Lautsprecher-Akustik.pdf",
       "uniques": 1
     }
+  ],
+  "2026-12-28": [
+    {
+      "count": 13,
+      "path": "/JakobThiessen/iRadio",
+      "title": "Overview",
+      "uniques": 2
+    },
+    {
+      "count": 3,
+      "path": "/JakobThiessen/iRadio/blob/main/doc/Lautsprecher-Akustik.pdf",
+      "title": "/blob/main/doc/Lautsprecher-Akustik.pdf",
+      "uniques": 2
+    },
+    {
+      "count": 3,
+      "path": "/JakobThiessen/iRadio/blob/main/doc/Uebersicht.pptx",
+      "title": "/blob/main/doc/Uebersicht.pptx",
+      "uniques": 1
+    },
+    {
+      "count": 3,
+      "path": "/JakobThiessen/iRadio/blob/main/hardware/iRadio.csv",
+      "title": "/blob/main/hardware/iRadio.csv",
+      "uniques": 1
+    },
+    {
+      "count": 3,
+      "path": "/JakobThiessen/iRadio/graphs/traffic",
+      "title": "/graphs/traffic",
+      "uniques": 1
+    },
+    {
+      "count": 3,
+      "path": "/JakobThiessen/iRadio/pulse",
+      "title": "/pulse",
+      "uniques": 1
+    },
+    {
+      "count": 2,
+      "path": "/JakobThiessen/iRadio/tree/main/doc",
+      "title": "/tree/main/doc",
+      "uniques": 2
+    },
+    {
+      "count": 2,
+      "path": "/JakobThiessen/iRadio/tree/main/hardware",
+      "title": "/tree/main/hardware",
+      "uniques": 2
+    },
+    {
+      "count": 2,
+      "path": "/JakobThiessen/iRadio/tree/main/hardware/gerber",
+      "title": "/tree/main/hardware/gerber",
+      "uniques": 2
+    },
+    {
+      "count": 2,
+      "path": "/JakobThiessen/iRadio/blob/main/doc/Anschluesse.png",
+      "title": "/blob/main/doc/Anschluesse.png",
+      "uniques": 1
+    }
   ]
 }
